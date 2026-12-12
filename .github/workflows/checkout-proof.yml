@@ -1,0 +1,68 @@
+name: Checkout windows
+
+# Builds the two small in-app checkout windows from the private source, opens each on stand-in
+# pages on a real Windows and Ubuntu runner, and screenshots them. Nothing is paid or published.
+#
+#   gh workflow run checkout-proof.yml --repo none298-dotcom/copy-shelter-installers -f ref=<branch or full sha>
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or full 40 character SHA of none298-dotcom/copy-shelter
+        required: true
+        default: build/m2-repository-core
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci
+      - uses: actions/checkout@v4
+        with:
+          repository: none298-dotcom/copy-shelter
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          path: src
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libgtk-3-dev libwebkit2gtk-4.1-dev xvfb imagemagick
+      - name: Build
+        # No source lines in a public log.
+        run: gcc -O2 -fno-diagnostics-show-caret src/Apps/CopyShelterKotlin/desktop/linux-checkout/cs-checkout.c $(pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1) -o cs-checkout
+      - name: Proof
+        run: xvfb-run -a -s "-screen 0 1280x900x24" python3 ci/checkout-proof.py ./cs-checkout proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkout-linux
+          path: proof
+          retention-days: 3
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci
+      - uses: actions/checkout@v4
+        with:
+          repository: none298-dotcom/copy-shelter
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          path: src
+      - name: Build
+        shell: pwsh
+        run: ./src/Apps/CopyShelterKotlin/desktop/windows-checkout/build.ps1 -OutDir "$env:RUNNER_TEMP\co"
+      - name: Proof
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          python ci/checkout-proof.py "$env:RUNNER_TEMP\co\checkout\CsCheckout.exe" proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkout-windows
+          path: proof
+          retention-days: 3
