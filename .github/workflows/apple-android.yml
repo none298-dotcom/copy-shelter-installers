@@ -183,3 +183,24 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "android", path: locked.enc, retention-days: 7}
+  compress-iphone:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - name: Compression on the simulator's photo library
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          ./scripts/fetch-sparkle.sh > "$out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
+          PHONE_DERIVED="$RUNNER_TEMP/dd" ./scripts/check-compress-iphone.sh > "$out/compress.log" 2>&1 || { cp "$RUNNER_TEMP/dd.log" "$out/build.log" 2>/dev/null; echo "compression check failed"; exit 1; }
+          echo "compression check passed"
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "compress-iphone", path: locked.enc, retention-days: 7}
