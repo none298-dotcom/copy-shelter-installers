@@ -91,7 +91,7 @@ jobs:
               -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build &&
             app=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'Copy Shelter.app' | head -1) &&
             xcrun simctl install "$udid" "$app" && xcrun simctl launch "$udid" com.copyshelter.app && sleep 30 &&
-            xcrun simctl io "$udid" screenshot "$out/screen.png"
+            { xcrun simctl io "$udid" screenshot "$out/screen.png" || xcrun simctl io "$udid" screenshot --display=primary-1 "$out/screen.png" || xcrun simctl io "$udid" screenshot --display=3 "$out/screen.png"; }
           } > "$out/ios.log" 2>&1 || { echo "failed"; exit 1; }
           echo "passed"
       - name: Lock the results
