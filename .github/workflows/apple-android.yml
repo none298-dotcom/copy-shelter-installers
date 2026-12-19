@@ -152,10 +152,14 @@ jobs:
           profile: pixel_7
           avd-name: phone
           script: |
+            cd Apps/CopyShelterKotlin && ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64" :android:connectedDebugAndroidTest > "$RUNNER_TEMP/out/device-test.log" 2>&1 || touch "$RUNNER_TEMP/device-test-failed"
             adb install -r Apps/CopyShelterKotlin/android/build/outputs/apk/debug/android-debug.apk > "$RUNNER_TEMP/out/phone.log" 2>&1
             adb shell monkey -p com.copyshelter.app -c android.intent.category.LAUNCHER 1 >> "$RUNNER_TEMP/out/phone.log" 2>&1
             sleep 40
             adb exec-out screencap -p > "$RUNNER_TEMP/out/phone.png"
+      - name: Real compression on the phone passed
+        if: always()
+        run: test ! -e "$RUNNER_TEMP/device-test-failed" || { echo "device compression test failed"; exit 1; }
       - name: Picture on an Android tablet
         if: always()
         uses: reactivecircus/android-emulator-runner@v2
