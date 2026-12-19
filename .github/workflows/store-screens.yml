@@ -198,7 +198,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: "17"}
+        with: {distribution: temurin, java-version: "17\n21"}
       - name: Real app, real engine, each language
         env:
           STORE_LANGS: ${{ matrix.group }}
@@ -208,7 +208,7 @@ jobs:
           swift build --product csctl > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
           export COPYSHELTER_ENGINE="$PWD/.build/debug/csctl" COPYSHELTER_TRANSLATIONS="$PWD/Resources/engine-translations" STORE_OUT="$out/shots"
           cd Apps/CopyShelterKotlin
-          ./gradlew --no-daemon :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
+          ./gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_17_arm64,JAVA_HOME_21_arm64 :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
           test -n "$(find "$out/shots" -name '*.png' | head -1)" || { echo "no pictures were made"; exit 1; }
           echo "pictures made"
       - name: Lock the results
@@ -239,7 +239,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/out"; mkdir -p "$out"
           cd Apps/CopyShelterKotlin
-          ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_ARM64,JAVA_HOME_21_ARM64" \
+          ./gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_17_arm64,JAVA_HOME_21_arm64 "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_ARM64,JAVA_HOME_21_ARM64" \
             :wear:recordPaparazziDebug --tests '*WearStoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
           cp -R wear/src/test/snapshots/images "$out/shots"
           echo "pictures made"
@@ -264,7 +264,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: "17"}
+        with: {distribution: temurin, java-version: "17\n21"}
       - name: Swift toolchain and fonts for every language
         run: |
           {
@@ -285,7 +285,7 @@ jobs:
           swift build --product csctl > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
           export COPYSHELTER_ENGINE="$PWD/.build/debug/csctl" COPYSHELTER_TRANSLATIONS="$PWD/Resources/engine-translations" STORE_OUT="$out/shots"
           cd Apps/CopyShelterKotlin
-          ./gradlew --no-daemon :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
+          ./gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_17_arm64,JAVA_HOME_21_arm64 :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
           test -n "$(find "$out/shots" -name '*.png' | head -1)" || { echo "no pictures were made"; exit 1; }
           echo "pictures made"
       - name: Lock the results
