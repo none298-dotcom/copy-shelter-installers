@@ -80,3 +80,102 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "iphone ${{ matrix.group }}", path: locked.enc, retention-days: 7}
+  ipad:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - name: Build once, then draw each language
+        env:
+          LANGS: ${{ matrix.group }}
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          ./scripts/fetch-sparkle.sh > "$out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
+          skip=""; bad=0
+          for lang in $LANGS; do
+            if APP_LANG="$lang" SKIP_BUILD="$skip" PHONE_ONLY=1 PHONE_DEVICE="iPad Pro 13-inch (M5)" \
+               PHONE_DERIVED="$RUNNER_TEMP/dd" DEVICE_SHOTS="$out/$lang" \
+               ./scripts/render-device-screens.sh > "$out/$lang.log" 2>&1; then echo "$lang passed"; else echo "$lang failed"; bad=1; fi
+            [ -d "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Copy Shelter.app" ] && skip=1
+          done
+          cp "$RUNNER_TEMP/dd.log" "$out/build.log" 2>/dev/null || true
+          exit $bad
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ipad ${{ matrix.group }}", path: locked.enc, retention-days: 7}
+  watch:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - name: Build once, then draw each language
+        env:
+          LANGS: ${{ matrix.group }}
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          ./scripts/fetch-sparkle.sh > "$out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
+          bad=0
+          for lang in $LANGS; do
+            if APP_LANG="$lang" WATCH_ONLY=1 WATCH_DEVICE="Apple Watch Series 11 (46mm)" \
+               WATCH_DERIVED="$RUNNER_TEMP/watch-dd" DEVICE_SHOTS="$out/$lang" \
+               ./scripts/render-device-screens.sh > "$out/$lang.log" 2>&1; then echo "$lang passed"; else echo "$lang failed"; bad=1; fi
+          done
+          cp "$RUNNER_TEMP/watch-dd.log" "$out/build.log" 2>/dev/null || true
+          exit $bad
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "watch ${{ matrix.group }}", path: locked.enc, retention-days: 7}
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - name: Build once, then draw each language
+        env:
+          LANGS: ${{ matrix.group }}
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          { ./scripts/fetch-sparkle.sh && swift build --product CopyShelterMac; } > "$out/build.log" 2>&1 || { echo "build failed"; exit 1; }
+          bad=0
+          for lang in $LANGS; do
+            mkdir -p "$out/$lang"
+            if ./.build/debug/CopyShelterMac --screenshots "$out/$lang" -AppleLanguages "($lang)" -AppleLocale "${lang//-/_}" \
+               > "$out/$lang.log" 2>&1; then echo "$lang passed"; else echo "$lang failed"; bad=1; fi
+          done
+          exit $bad
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "mac ${{ matrix.group }}", path: locked.enc, retention-days: 7}
