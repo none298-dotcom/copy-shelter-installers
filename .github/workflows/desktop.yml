@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           {
-            sudo apt-get update && sudo apt-get install -y binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
+            sudo apt-get update && sudo apt-get install -y binutils ffmpeg git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
               libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata unzip zlib1g-dev &&
             curl -fsSL "https://download.swift.org/swift-$SWIFT-release/ubuntu2404/swift-$SWIFT-RELEASE/swift-$SWIFT-RELEASE-ubuntu24.04.tar.gz" -o "$RUNNER_TEMP/swift.tar.gz" &&
             sudo tar -xzf "$RUNNER_TEMP/swift.tar.gz" --directory / --strip-components=1
