@@ -131,6 +131,7 @@ jobs:
       - name: Kotlin tests, watch included, and the app
         working-directory: Apps/CopyShelterKotlin
         run: |
+          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq ffmpeg >/dev/null
           mkdir -p "$RUNNER_TEMP/out"
           ./gradlew --no-daemon --continue "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64" \
             :engine-client:test :accounts-client:test :ui:desktopTest :desktop:test :android:testDebugUnitTest :wear:testDebugUnitTest \
