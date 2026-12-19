@@ -138,7 +138,7 @@ jobs:
           ./scripts/fetch-sparkle.sh > "$out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
           bad=0
           for lang in $LANGS; do
-            if APP_LANG="$lang" WATCH_ONLY=1 WATCH_DEVICE="Apple Watch Series 11 (46mm)" \
+            if APP_LANG="$lang" WATCH_ONLY=1 WATCH_DEVICE="Apple Watch Series 12 (46mm)" \
                WATCH_DERIVED="$RUNNER_TEMP/watch-dd" DEVICE_SHOTS="$out/$lang" \
                ./scripts/render-device-screens.sh > "$out/$lang.log" 2>&1; then echo "$lang passed"; else echo "$lang failed"; bad=1; fi
           done
