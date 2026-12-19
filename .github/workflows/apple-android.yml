@@ -83,6 +83,7 @@ jobs:
           DEVICE: ${{ matrix.device }}
         run: |
           out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          ./scripts/fetch-sparkle.sh > "$out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
           {
             udid=$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; d=json.load(sys.stdin)["devices"]; print(next((x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"]==os.environ["DEVICE"]), ""))')
             [ -n "$udid" ] && xcrun simctl boot "$udid" && xcrun simctl bootstatus "$udid" &&
