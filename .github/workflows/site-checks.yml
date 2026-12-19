@@ -1,0 +1,100 @@
+name: site-checks
+
+# Website checks. Public repository: the report is encrypted to the owner's key.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or full sha of the private source
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CERT: |
+    -----BEGIN CERTIFICATE-----
+    MIIE6jCCAtKgAwIBAgIUfrVyeBmaDK1XB931fI3EGIo3o6AwDQYJKoZIhvcNAQEL
+    BQAwFTETMBEGA1UEAwwKY2ktcmVzdWx0czAeFw0yNjEyMTkxMjM1MThaFw0zNjEy
+    MTYxMjM1MThaMBUxEzARBgNVBAMMCmNpLXJlc3VsdHMwggIiMA0GCSqGSIb3DQEB
+    AQUAA4ICDwAwggIKAoICAQCoF4VV2JsNBxk6PJuHQZ2mu0FnVjqHZbmAO+DWxROF
+    NsQO9fJ5/SImws5txkJyFZ6u7BdPitmFQQCgqxxzDUGQe1wsPG9fYIOI4CNDbFHK
+    FXDgyefJKGstMG3rWz5dYy62pFFsB/xEwEGnXM57Kl74upNgllV+gHkWWKWYhwgl
+    Np0h0F189ViI9eOi99LRp7ea+mMDuqv5n5qSueueOitpgGHU3RM53mPOmL7cnzjs
+    HC/NsHc6gwYxryz0AQlj/zTZ+b1/vNLFegS2YO8CbDDZow7aJpRUkZ6OyCOhkecV
+    Krq3A4k9+vFDnsgrHLAoT48lESuvp4VEO0M8CYowfpQd4iGzvwfYjhhIok5jbHtY
+    jQ+k7W7E75zLJaNT2wh1yAwK4S/QB7balFoQ5X/q7yrOJqsMq9hH58/8FaBXE5nt
+    X4zGl8C8Jr4ycB6kP7P7jredPR02k7TrOa6OXicfyRzrX/RB9WKXTrHaywyTZbyS
+    IoVHbzguIa3INXpReWctNGflqnX/p6J96z+xNA6EJHloUchleE8scg+O6VkXMoyI
+    tM8ORYET4n263s35uCvMhplKpo+D19u1OamT70BdTM3ouM9ncVjVQCROHTu2v4tR
+    YtCOIpGWdjQ7hR7qVdcQ9H0sJehexZNVHNYdnCLXtEi1iXd/HeVcqmQMb6ZfNZRk
+    YQIDAQABozIwMDAdBgNVHQ4EFgQUrg5aupSp3FHHP63ARtZl+kFaTCMwDwYDVR0T
+    AQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEAnquGbLe/s0uAieEnLFc43mn/
+    e6+CvXfxCRye2819gujvcXnkXqH+/6F1BaeqUJ2YKOV3A0Wa/WG7P9XJr2vhw+8j
+    1vV1NyC3xHoBJ41VPgGyV4lSKO5H1/WCb7Hq9+z1wT8/yRwB4GBRw0Z748HQtM95
+    Dfx0YeymaKXQYf2hk31KUomyeVaGisvoSyzcXa4vJmza0JJFSds/hYD+qcW5ZRnu
+    CQk0g2ekFiNa/RSqgWmaADiXukgtffeuqbIWEpFCMpSwxyzxOyPYvo8t9FDwfozc
+    WlSFOxZBKpmSzI1XNBnBrxDMnO62pPSG/ZSzobVdMX9X9Rf2hael+n9Zp0zc0yIe
+    VrzzU2LEefQGnX0ZKYYa4hk+FkqqNlFetdbhuWWv3VMDN+6V6PK+MRbD/Kp/sfxR
+    kKCCEmepRNXscAkFyu9RRzYbYdVQFJyOp7VCsuC0vLOeGk41WCEERpqzKdEWYTcK
+    hTJ+PwNQgR75Ry7fTgmCLs/pnXRluRatp8ddcE0GTZlTQqVeNyF4PF/PdIyNQRyG
+    NscAQcfie/G+UMQiJ20GVSg5Y6l0wt/t25ACdXIcCUcvYx2EjH3aELQqw8D78KOq
+    A3wSoN7xLXI7kp8ozdFSXmCun8kM//34lMWtvxD6dLm83WiBFnXggo1BbuNGlM+n
+    gt1hVSj+U1Z0AAj75Z4=
+    -----END CERTIFICATE-----
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - name: Checks and links
+        run: |
+          mkdir -p "$RUNNER_TEMP/sealed"; exec 3>&1 >> "$RUNNER_TEMP/sealed/log.txt" 2>&1
+          bad=0
+          for s in check-site check-guides check-comparison check-required-copy; do echo "== $s"; python3 scripts/$s.py || { bad=1; echo "$s failed" ; }; done
+          echo "== check-prices"; node scripts/check-prices.mjs || bad=1
+          echo "== links"
+          python3 - <<'PY' || bad=1
+          import html.parser, pathlib, urllib.parse, urllib.request, concurrent.futures as cf
+          root = pathlib.Path("site").resolve()
+          class L(html.parser.HTMLParser):
+              def __init__(self): super().__init__(); self.found = []
+              def handle_starttag(self, tag, attrs):
+                  for k, v in attrs:
+                      if k in ("href", "src") and v: self.found.append(v)
+          inside, outside = [], {}
+          for page in root.rglob("*.html"):
+              p = L(); p.feed(page.read_text(errors="replace"))
+              for link in p.found:
+                  u = urllib.parse.urlparse(link)
+                  if u.scheme in ("http", "https"):
+                      if u.netloc and "copyshelter" not in u.netloc: outside.setdefault(link, page.name)
+                  elif not u.scheme and u.path:
+                      t = (root / u.path.lstrip("/")) if u.path.startswith("/") else (page.parent / u.path)
+                      t = pathlib.Path(urllib.parse.unquote(str(t)))
+                      if not (t.is_file() or (t / "index.html").is_file() or t.with_name(t.name + ".html").is_file()):
+                          inside.append(f"{page.relative_to(root)} -> {link}")
+          def get(link):
+              try:
+                  urllib.request.urlopen(urllib.request.Request(link, headers={"User-Agent": "Mozilla/5.0 link-check"}), timeout=20)
+              except Exception as e:
+                  return f"{link} ({outside[link]}): {e}"
+          with cf.ThreadPoolExecutor(8) as ex: dead = [r for r in ex.map(get, [l for l in outside if "stripe" not in l]) if r]
+          print("missing pages or files:", len(inside), *inside[:200], sep="\n")
+          print("outside links that did not answer:", len(dead), *dead, sep="\n")
+          raise SystemExit(1 if inside else 0)
+          PY
+          if [ $bad = 0 ]; then echo "site checks passed" >&3; else echo "some site checks need a look" >&3; exit 1; fi
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > cert.pem
+          mkdir -p "$RUNNER_TEMP/sealed"
+          cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: site, path: locked.enc, retention-days: 7}
