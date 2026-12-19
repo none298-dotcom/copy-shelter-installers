@@ -194,6 +194,7 @@ jobs:
       - name: Real app, real engine, each language
         env:
           STORE_LANGS: ${{ matrix.group }}
+          STORE_FRAMES: phone tablet chromebook windows
         run: |
           out="$RUNNER_TEMP/out"; mkdir -p "$out"
           swift build --product csctl > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
@@ -242,3 +243,47 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "wear ${{ matrix.group }}", path: locked.enc, retention-days: 7}
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - name: Swift toolchain and fonts for every language
+        run: |
+          {
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
+              libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata unzip zlib1g-dev \
+              fonts-noto-core fonts-noto-cjk
+            curl -fsSL https://download.swift.org/swift-6.4-release/ubuntu2404/swift-6.4-RELEASE/swift-6.4-RELEASE-ubuntu24.04.tar.gz -o swift.tar.gz
+            sudo tar -xzf swift.tar.gz --directory / --strip-components=1
+            rm swift.tar.gz
+          } > "$RUNNER_TEMP/setup.log" 2>&1 || { echo "setup failed"; exit 1; }
+      - name: Real app, real engine, each language
+        env:
+          STORE_LANGS: ${{ matrix.group }}
+          STORE_FRAMES: linux
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          swift build --product csctl > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
+          export COPYSHELTER_ENGINE="$PWD/.build/debug/csctl" COPYSHELTER_TRANSLATIONS="$PWD/Resources/engine-translations" STORE_OUT="$out/shots"
+          cd Apps/CopyShelterKotlin
+          ./gradlew --no-daemon :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
+          test -n "$(find "$out/shots" -name '*.png' | head -1)" || { echo "no pictures were made"; exit 1; }
+          echo "pictures made"
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "linux ${{ matrix.group }}", path: locked.enc, retention-days: 7}
