@@ -112,6 +112,22 @@ jobs:
         with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17\n21"}
+      - name: Backup engine for Android
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          {
+            V=6.4.0
+            curl -fsSL "https://download.swift.org/swift-$V-release/ubuntu2404/swift-$V-RELEASE/swift-$V-RELEASE-ubuntu24.04.tar.gz" -o "$RUNNER_TEMP/swift.tar.gz" &&
+            mkdir -p "$RUNNER_TEMP/swift" && tar -xzf "$RUNNER_TEMP/swift.tar.gz" -C "$RUNNER_TEMP/swift" --strip-components=1 &&
+            export PATH="$RUNNER_TEMP/swift/usr/bin:$PATH" &&
+            curl -fsSL "https://download.swift.org/swift-$V-release/android-sdk/swift-$V-RELEASE/swift-$V-RELEASE_android.artifactbundle.tar.gz" -o "$RUNNER_TEMP/swift-$V-RELEASE_android.artifactbundle.tar.gz" &&
+            swift sdk install "$RUNNER_TEMP/swift-$V-RELEASE_android.artifactbundle.tar.gz" &&
+            (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;30.0.16248370" > /dev/null) || true
+            export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+            setup=$(find "$HOME/.swiftpm/swift-sdks" "$HOME/.config/swiftpm/swift-sdks" -name setup-android-sdk.sh 2>/dev/null | head -1)
+            "$setup" && Apps/CopyShelterKotlin/android/build-engine.sh
+          } > "$RUNNER_TEMP/out/engine.log" 2>&1 || { echo "engine build failed"; exit 1; }
+          echo "engine built"
       - name: Kotlin tests, watch included, and the app
         working-directory: Apps/CopyShelterKotlin
         run: |
