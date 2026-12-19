@@ -1,0 +1,122 @@
+name: apple-android
+
+# Tests and first-screen pictures on Apple and Android machines. This repository is public: build
+# output stays in files on the runner and only short result lines are printed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or full sha of the private source
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}"}
+      - name: Swift tests
+        run: |
+          ./scripts/fetch-sparkle.sh > "$RUNNER_TEMP/sparkle.log" 2>&1 || { echo "Sparkle fetch failed"; exit 1; }
+          set +e
+          swift test > "$RUNNER_TEMP/test.log" 2>&1
+          code=$?
+          grep -E '^(✘|✔) Test run with|^✘ (Test|Suite) ' "$RUNNER_TEMP/test.log" | cut -c1-200
+          grep -oE '[A-Za-z0-9_+]+\.swift:[0-9]+:[0-9]+: error: .*' "$RUNNER_TEMP/test.log" | sort -u | head -20 | cut -c1-200
+          exit $code
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 18 Pro", "iPad Pro 11-inch (M5)", "iPhone Duo"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}"}
+      - name: Build, start, take a picture
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; d=json.load(sys.stdin)["devices"]; print(next((x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"]==os.environ["DEVICE"]), ""))')
+          [ -n "$udid" ] || { echo "no simulator named $DEVICE here"; exit 1; }
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" > /dev/null
+          set +e
+          xcodebuild -project Apps/CopyShelter.xcodeproj -scheme "Copy Shelter iOS" -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1
+          code=$?
+          grep -oE '[A-Za-z0-9_+]+\.swift:[0-9]+:[0-9]+: error: .*' "$RUNNER_TEMP/build.log" | sort -u | head -20 | cut -c1-200
+          grep -E '^\*\* BUILD' "$RUNNER_TEMP/build.log"
+          [ $code = 0 ] || exit $code
+          set -e
+          app=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'Copy Shelter.app' | head -1)
+          xcrun simctl install "$udid" "$app"
+          xcrun simctl launch "$udid" com.copyshelter.app > /dev/null
+          sleep 30
+          mkdir -p shots && xcrun simctl io "$udid" screenshot "shots/$DEVICE.png" > /dev/null 2>&1
+      - uses: actions/upload-artifact@v4
+        with: {name: "screen ${{ matrix.device }}", path: shots, retention-days: 7}
+
+  android-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17\n21"}
+      - name: Kotlin tests, watch included, and the app
+        working-directory: Apps/CopyShelterKotlin
+        run: |
+          set +e
+          ./gradlew --no-daemon --continue "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64" \
+            :engine-client:test :accounts-client:test :ui:desktopTest :desktop:test :android:testDebugUnitTest :wear:testDebugUnitTest \
+            :android:assembleDebug > "$RUNNER_TEMP/gradle.log" 2>&1
+          code=$?
+          grep -E '^BUILD |> Task .* FAILED| FAILED$|^> Could not' "$RUNNER_TEMP/gradle.log" | cut -c1-200 | head -40
+          mkdir -p "$RUNNER_TEMP/apk" && cp android/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/apk/app.apk"
+          exit $code
+      # The package is handed to the next job through the cache, never as a public download.
+      - uses: actions/cache/save@v4
+        if: always()
+        with: {path: "${{ runner.temp }}/apk", key: "apk-${{ github.run_id }}"}
+
+  android-screens:
+    needs: android-tests
+    if: always() && needs.android-tests.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {kind: phone, profile: pixel_7}
+          - {kind: tablet, profile: pixel_tablet}
+    steps:
+      - uses: actions/cache/restore@v4
+        with: {path: "${{ runner.temp }}/apk", key: "apk-${{ github.run_id }}", fail-on-cache-miss: true}
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profile }}
+          script: |
+            adb install -r "$RUNNER_TEMP/apk/app.apk"
+            adb shell monkey -p com.copyshelter.app -c android.intent.category.LAUNCHER 1
+            sleep 40
+            mkdir -p shots && adb exec-out screencap -p > shots/${{ matrix.kind }}.png
+      - uses: actions/upload-artifact@v4
+        with: {name: "screen android ${{ matrix.kind }}", path: shots, retention-days: 7}
