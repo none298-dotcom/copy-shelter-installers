@@ -9,6 +9,9 @@ on:
       ref:
         description: Branch or full sha of the private source
         required: true
+      only:
+        description: Run one job alone, such as linux
+        required: false
 
 permissions:
   contents: read
@@ -47,6 +50,7 @@ env:
 
 jobs:
   iphone:
+    if: ${{ !inputs.only || inputs.only == 'iphone' }}
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -81,6 +85,7 @@ jobs:
         if: always()
         with: {name: "iphone ${{ matrix.group }}", path: locked.enc, retention-days: 7}
   ipad:
+    if: ${{ !inputs.only || inputs.only == 'ipad' }}
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -115,6 +120,7 @@ jobs:
         if: always()
         with: {name: "ipad ${{ matrix.group }}", path: locked.enc, retention-days: 7}
   watch:
+    if: ${{ !inputs.only || inputs.only == 'watch' }}
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -148,6 +154,7 @@ jobs:
         if: always()
         with: {name: "watch ${{ matrix.group }}", path: locked.enc, retention-days: 7}
   mac:
+    if: ${{ !inputs.only || inputs.only == 'mac' }}
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -180,6 +187,7 @@ jobs:
         if: always()
         with: {name: "mac ${{ matrix.group }}", path: locked.enc, retention-days: 7}
   android-chromebook-windows:
+    if: ${{ !inputs.only || inputs.only == 'android-chromebook-windows' }}
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -213,6 +221,7 @@ jobs:
         if: always()
         with: {name: "kotlin ${{ matrix.group }}", path: locked.enc, retention-days: 7}
   wear:
+    if: ${{ !inputs.only || inputs.only == 'wear' }}
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -244,6 +253,7 @@ jobs:
         if: always()
         with: {name: "wear ${{ matrix.group }}", path: locked.enc, retention-days: 7}
   linux:
+    if: ${{ !inputs.only || inputs.only == 'linux' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -262,7 +272,7 @@ jobs:
             sudo apt-get install -y -qq binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
               libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata unzip zlib1g-dev \
               fonts-noto-core fonts-noto-cjk
-            curl -fsSL https://download.swift.org/swift-6.4-release/ubuntu2404/swift-6.4-RELEASE/swift-6.4-RELEASE-ubuntu24.04.tar.gz -o swift.tar.gz
+            curl -fsSL https://download.swift.org/swift-6.4.0-release/ubuntu2404/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE-ubuntu24.04.tar.gz -o swift.tar.gz
             sudo tar -xzf swift.tar.gz --directory / --strip-components=1
             rm swift.tar.gz
           } > "$RUNNER_TEMP/setup.log" 2>&1 || { echo "setup failed"; exit 1; }
