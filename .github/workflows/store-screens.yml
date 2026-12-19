@@ -211,3 +211,34 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "kotlin ${{ matrix.group }}", path: locked.enc, retention-days: 7}
+  wear:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17\n21"}
+      - name: Watch screens, each language
+        env:
+          STORE_LANGS: ${{ matrix.group }}
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          cd Apps/CopyShelterKotlin
+          ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_ARM64,JAVA_HOME_21_ARM64" \
+            :wear:recordPaparazziDebug --tests '*WearStoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
+          cp -R wear/src/test/snapshots/images "$out/shots"
+          echo "pictures made"
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "wear ${{ matrix.group }}", path: locked.enc, retention-days: 7}
