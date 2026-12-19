@@ -1,7 +1,7 @@
 name: apple-android
 
-# Tests and first-screen pictures on Apple and Android machines. This repository is public: build
-# output stays in files on the runner and only short result lines are printed.
+# Tests and first-screen pictures on Apple and Android machines. This repository is public, so every
+# log and picture is encrypted to a key that stays with the owner. Only pass or fail shows here.
 
 on:
   workflow_dispatch:
@@ -13,22 +13,60 @@ on:
 permissions:
   contents: read
 
+env:
+  CERT: |
+    -----BEGIN CERTIFICATE-----
+    MIIE6jCCAtKgAwIBAgIUfrVyeBmaDK1XB931fI3EGIo3o6AwDQYJKoZIhvcNAQEL
+    BQAwFTETMBEGA1UEAwwKY2ktcmVzdWx0czAeFw0yNjEyMTkxMjM1MThaFw0zNjEy
+    MTYxMjM1MThaMBUxEzARBgNVBAMMCmNpLXJlc3VsdHMwggIiMA0GCSqGSIb3DQEB
+    AQUAA4ICDwAwggIKAoICAQCoF4VV2JsNBxk6PJuHQZ2mu0FnVjqHZbmAO+DWxROF
+    NsQO9fJ5/SImws5txkJyFZ6u7BdPitmFQQCgqxxzDUGQe1wsPG9fYIOI4CNDbFHK
+    FXDgyefJKGstMG3rWz5dYy62pFFsB/xEwEGnXM57Kl74upNgllV+gHkWWKWYhwgl
+    Np0h0F189ViI9eOi99LRp7ea+mMDuqv5n5qSueueOitpgGHU3RM53mPOmL7cnzjs
+    HC/NsHc6gwYxryz0AQlj/zTZ+b1/vNLFegS2YO8CbDDZow7aJpRUkZ6OyCOhkecV
+    Krq3A4k9+vFDnsgrHLAoT48lESuvp4VEO0M8CYowfpQd4iGzvwfYjhhIok5jbHtY
+    jQ+k7W7E75zLJaNT2wh1yAwK4S/QB7balFoQ5X/q7yrOJqsMq9hH58/8FaBXE5nt
+    X4zGl8C8Jr4ycB6kP7P7jredPR02k7TrOa6OXicfyRzrX/RB9WKXTrHaywyTZbyS
+    IoVHbzguIa3INXpReWctNGflqnX/p6J96z+xNA6EJHloUchleE8scg+O6VkXMoyI
+    tM8ORYET4n263s35uCvMhplKpo+D19u1OamT70BdTM3ouM9ncVjVQCROHTu2v4tR
+    YtCOIpGWdjQ7hR7qVdcQ9H0sJehexZNVHNYdnCLXtEi1iXd/HeVcqmQMb6ZfNZRk
+    YQIDAQABozIwMDAdBgNVHQ4EFgQUrg5aupSp3FHHP63ARtZl+kFaTCMwDwYDVR0T
+    AQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEAnquGbLe/s0uAieEnLFc43mn/
+    e6+CvXfxCRye2819gujvcXnkXqH+/6F1BaeqUJ2YKOV3A0Wa/WG7P9XJr2vhw+8j
+    1vV1NyC3xHoBJ41VPgGyV4lSKO5H1/WCb7Hq9+z1wT8/yRwB4GBRw0Z748HQtM95
+    Dfx0YeymaKXQYf2hk31KUomyeVaGisvoSyzcXa4vJmza0JJFSds/hYD+qcW5ZRnu
+    CQk0g2ekFiNa/RSqgWmaADiXukgtffeuqbIWEpFCMpSwxyzxOyPYvo8t9FDwfozc
+    WlSFOxZBKpmSzI1XNBnBrxDMnO62pPSG/ZSzobVdMX9X9Rf2hael+n9Zp0zc0yIe
+    VrzzU2LEefQGnX0ZKYYa4hk+FkqqNlFetdbhuWWv3VMDN+6V6PK+MRbD/Kp/sfxR
+    kKCCEmepRNXscAkFyu9RRzYbYdVQFJyOp7VCsuC0vLOeGk41WCEERpqzKdEWYTcK
+    hTJ+PwNQgR75Ry7fTgmCLs/pnXRluRatp8ddcE0GTZlTQqVeNyF4PF/PdIyNQRyG
+    NscAQcfie/G+UMQiJ20GVSg5Y6l0wt/t25ACdXIcCUcvYx2EjH3aELQqw8D78KOq
+    A3wSoN7xLXI7kp8ozdFSXmCun8kM//34lMWtvxD6dLm83WiBFnXggo1BbuNGlM+n
+    gt1hVSj+U1Z0AAj75Z4=
+    -----END CERTIFICATE-----
+
 jobs:
   mac:
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}"}
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - name: Swift tests
         run: |
-          ./scripts/fetch-sparkle.sh > "$RUNNER_TEMP/sparkle.log" 2>&1 || { echo "Sparkle fetch failed"; exit 1; }
-          set +e
-          swift test > "$RUNNER_TEMP/test.log" 2>&1
-          code=$?
-          grep -E '^(✘|✔) Test run with|^✘ (Test|Suite) ' "$RUNNER_TEMP/test.log" | cut -c1-200
-          grep -oE '[A-Za-z0-9_+]+\.swift:[0-9]+:[0-9]+: error: .*' "$RUNNER_TEMP/test.log" | sort -u | head -20 | cut -c1-200
-          exit $code
+          mkdir -p "$RUNNER_TEMP/out"
+          ./scripts/fetch-sparkle.sh > "$RUNNER_TEMP/out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
+          swift test > "$RUNNER_TEMP/out/test.log" 2>&1 || { echo "tests failed"; exit 1; }
+          echo "tests passed"
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "mac", path: locked.enc, retention-days: 7}
 
   ios:
     runs-on: xcode-27
@@ -39,84 +77,88 @@ jobs:
         device: ["iPhone 18 Pro", "iPad Pro 11-inch (M5)", "iPhone Duo"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}"}
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - name: Build, start, take a picture
         env:
           DEVICE: ${{ matrix.device }}
         run: |
-          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; d=json.load(sys.stdin)["devices"]; print(next((x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"]==os.environ["DEVICE"]), ""))')
-          [ -n "$udid" ] || { echo "no simulator named $DEVICE here"; exit 1; }
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" > /dev/null
-          set +e
-          xcodebuild -project Apps/CopyShelter.xcodeproj -scheme "Copy Shelter iOS" -destination "platform=iOS Simulator,id=$udid" \
-            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1
-          code=$?
-          grep -oE '[A-Za-z0-9_+]+\.swift:[0-9]+:[0-9]+: error: .*' "$RUNNER_TEMP/build.log" | sort -u | head -20 | cut -c1-200
-          grep -E '^\*\* BUILD' "$RUNNER_TEMP/build.log"
-          [ $code = 0 ] || exit $code
-          set -e
-          app=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'Copy Shelter.app' | head -1)
-          xcrun simctl install "$udid" "$app"
-          xcrun simctl launch "$udid" com.copyshelter.app > /dev/null
-          sleep 30
-          mkdir -p shots && xcrun simctl io "$udid" screenshot "shots/$DEVICE.png" > /dev/null 2>&1
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          {
+            udid=$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; d=json.load(sys.stdin)["devices"]; print(next((x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"]==os.environ["DEVICE"]), ""))')
+            [ -n "$udid" ] && xcrun simctl boot "$udid" && xcrun simctl bootstatus "$udid" &&
+            xcodebuild -project Apps/CopyShelter.xcodeproj -scheme "Copy Shelter iOS" -destination "platform=iOS Simulator,id=$udid" \
+              -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build &&
+            app=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name 'Copy Shelter.app' | head -1) &&
+            xcrun simctl install "$udid" "$app" && xcrun simctl launch "$udid" com.copyshelter.app && sleep 30 &&
+            xcrun simctl io "$udid" screenshot "$out/screen.png"
+          } > "$out/ios.log" 2>&1 || { echo "failed"; exit 1; }
+          echo "passed"
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
       - uses: actions/upload-artifact@v4
-        with: {name: "screen ${{ matrix.device }}", path: shots, retention-days: 7}
+        if: always()
+        with: {name: "ios ${{ matrix.device }}", path: locked.enc, retention-days: 7}
 
-  android-tests:
+  android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}"}
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17\n21"}
       - name: Kotlin tests, watch included, and the app
         working-directory: Apps/CopyShelterKotlin
         run: |
-          set +e
+          mkdir -p "$RUNNER_TEMP/out"
           ./gradlew --no-daemon --continue "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64" \
             :engine-client:test :accounts-client:test :ui:desktopTest :desktop:test :android:testDebugUnitTest :wear:testDebugUnitTest \
-            :android:assembleDebug > "$RUNNER_TEMP/gradle.log" 2>&1
-          code=$?
-          grep -E '^BUILD |> Task .* FAILED| FAILED$|^> Could not' "$RUNNER_TEMP/gradle.log" | cut -c1-200 | head -40
-          mkdir -p "$RUNNER_TEMP/apk" && cp android/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/apk/app.apk"
-          exit $code
-      # The package is handed to the next job through the cache, never as a public download.
-      - uses: actions/cache/save@v4
-        if: always()
-        with: {path: "${{ runner.temp }}/apk", key: "apk-${{ github.run_id }}"}
-
-  android-screens:
-    needs: android-tests
-    if: always() && needs.android-tests.result != 'cancelled'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {kind: phone, profile: pixel_7}
-          - {kind: tablet, profile: pixel_tablet}
-    steps:
-      - uses: actions/cache/restore@v4
-        with: {path: "${{ runner.temp }}/apk", key: "apk-${{ github.run_id }}", fail-on-cache-miss: true}
+            :android:assembleDebug > "$RUNNER_TEMP/out/gradle.log" 2>&1 || { echo "tests or build failed"; exit 1; }
+          echo "tests and build passed"
       - name: Allow the emulator to use KVM
+        if: always()
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - name: Picture on an Android phone
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          profile: ${{ matrix.profile }}
+          profile: pixel_7
+          avd-name: phone
           script: |
-            adb install -r "$RUNNER_TEMP/apk/app.apk"
-            adb shell monkey -p com.copyshelter.app -c android.intent.category.LAUNCHER 1
+            adb install -r Apps/CopyShelterKotlin/android/build/outputs/apk/debug/android-debug.apk > "$RUNNER_TEMP/out/phone.log" 2>&1
+            adb shell monkey -p com.copyshelter.app -c android.intent.category.LAUNCHER 1 >> "$RUNNER_TEMP/out/phone.log" 2>&1
             sleep 40
-            mkdir -p shots && adb exec-out screencap -p > shots/${{ matrix.kind }}.png
+            adb exec-out screencap -p > "$RUNNER_TEMP/out/phone.png"
+      - name: Picture on an Android tablet
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_tablet
+          avd-name: tablet
+          script: |
+            adb install -r Apps/CopyShelterKotlin/android/build/outputs/apk/debug/android-debug.apk > "$RUNNER_TEMP/out/tablet.log" 2>&1
+            adb shell monkey -p com.copyshelter.app -c android.intent.category.LAUNCHER 1 >> "$RUNNER_TEMP/out/tablet.log" 2>&1
+            sleep 40
+            adb exec-out screencap -p > "$RUNNER_TEMP/out/tablet.png"
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
       - uses: actions/upload-artifact@v4
-        with: {name: "screen android ${{ matrix.kind }}", path: shots, retention-days: 7}
+        if: always()
+        with: {name: "android", path: locked.enc, retention-days: 7}
