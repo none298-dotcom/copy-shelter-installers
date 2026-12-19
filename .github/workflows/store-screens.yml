@@ -170,6 +170,9 @@ jobs:
         run: |
           out="$RUNNER_TEMP/out"; mkdir -p "$out"
           { ./scripts/fetch-sparkle.sh && swift build --product CopyShelterMac; } > "$out/build.log" 2>&1 || { echo "build failed"; exit 1; }
+          # A bare build has no translations: pack them beside the program, or every language draws in English.
+          for f in InfoPlist Phrasing Localizable; do xcrun xcstringstool compile "Resources/i18n/$f.xcstrings" --output-directory .build/debug; done >> "$out/build.log" 2>&1 || { echo "translations failed"; exit 1; }
+          mkdir -p .build/debug/en.lproj
           bad=0
           for lang in $LANGS; do
             mkdir -p "$out/$lang"
