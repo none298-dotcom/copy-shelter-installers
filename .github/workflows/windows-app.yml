@@ -23,6 +23,38 @@ on:
         description: PowerShell run against the app after it starts (screens to visit)
         default: ""
 
+env:
+  CERT: |
+    -----BEGIN CERTIFICATE-----
+    MIIE6jCCAtKgAwIBAgIUfrVyeBmaDK1XB931fI3EGIo3o6AwDQYJKoZIhvcNAQEL
+    BQAwFTETMBEGA1UEAwwKY2ktcmVzdWx0czAeFw0yNjEyMTkxMjM1MThaFw0zNjEy
+    MTYxMjM1MThaMBUxEzARBgNVBAMMCmNpLXJlc3VsdHMwggIiMA0GCSqGSIb3DQEB
+    AQUAA4ICDwAwggIKAoICAQCoF4VV2JsNBxk6PJuHQZ2mu0FnVjqHZbmAO+DWxROF
+    NsQO9fJ5/SImws5txkJyFZ6u7BdPitmFQQCgqxxzDUGQe1wsPG9fYIOI4CNDbFHK
+    FXDgyefJKGstMG3rWz5dYy62pFFsB/xEwEGnXM57Kl74upNgllV+gHkWWKWYhwgl
+    Np0h0F189ViI9eOi99LRp7ea+mMDuqv5n5qSueueOitpgGHU3RM53mPOmL7cnzjs
+    HC/NsHc6gwYxryz0AQlj/zTZ+b1/vNLFegS2YO8CbDDZow7aJpRUkZ6OyCOhkecV
+    Krq3A4k9+vFDnsgrHLAoT48lESuvp4VEO0M8CYowfpQd4iGzvwfYjhhIok5jbHtY
+    jQ+k7W7E75zLJaNT2wh1yAwK4S/QB7balFoQ5X/q7yrOJqsMq9hH58/8FaBXE5nt
+    X4zGl8C8Jr4ycB6kP7P7jredPR02k7TrOa6OXicfyRzrX/RB9WKXTrHaywyTZbyS
+    IoVHbzguIa3INXpReWctNGflqnX/p6J96z+xNA6EJHloUchleE8scg+O6VkXMoyI
+    tM8ORYET4n263s35uCvMhplKpo+D19u1OamT70BdTM3ouM9ncVjVQCROHTu2v4tR
+    YtCOIpGWdjQ7hR7qVdcQ9H0sJehexZNVHNYdnCLXtEi1iXd/HeVcqmQMb6ZfNZRk
+    YQIDAQABozIwMDAdBgNVHQ4EFgQUrg5aupSp3FHHP63ARtZl+kFaTCMwDwYDVR0T
+    AQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEAnquGbLe/s0uAieEnLFc43mn/
+    e6+CvXfxCRye2819gujvcXnkXqH+/6F1BaeqUJ2YKOV3A0Wa/WG7P9XJr2vhw+8j
+    1vV1NyC3xHoBJ41VPgGyV4lSKO5H1/WCb7Hq9+z1wT8/yRwB4GBRw0Z748HQtM95
+    Dfx0YeymaKXQYf2hk31KUomyeVaGisvoSyzcXa4vJmza0JJFSds/hYD+qcW5ZRnu
+    CQk0g2ekFiNa/RSqgWmaADiXukgtffeuqbIWEpFCMpSwxyzxOyPYvo8t9FDwfozc
+    WlSFOxZBKpmSzI1XNBnBrxDMnO62pPSG/ZSzobVdMX9X9Rf2hael+n9Zp0zc0yIe
+    VrzzU2LEefQGnX0ZKYYa4hk+FkqqNlFetdbhuWWv3VMDN+6V6PK+MRbD/Kp/sfxR
+    kKCCEmepRNXscAkFyu9RRzYbYdVQFJyOp7VCsuC0vLOeGk41WCEERpqzKdEWYTcK
+    hTJ+PwNQgR75Ry7fTgmCLs/pnXRluRatp8ddcE0GTZlTQqVeNyF4PF/PdIyNQRyG
+    NscAQcfie/G+UMQiJ20GVSg5Y6l0wt/t25ACdXIcCUcvYx2EjH3aELQqw8D78KOq
+    A3wSoN7xLXI7kp8ozdFSXmCun8kM//34lMWtvxD6dLm83WiBFnXggo1BbuNGlM+n
+    gt1hVSj+U1Z0AAj75Z4=
+    -----END CERTIFICATE-----
+
 jobs:
   app:
     runs-on: windows-2022
@@ -53,6 +85,10 @@ jobs:
       - name: Engine
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/sealed" | Out-Null
+          $sealed = "$env:RUNNER_TEMP/sealed/log.txt"
+          try {
+          & {
           # Windowless: started by the app, a console program would open a black console window
           # of its own. Pipes to the app work the same.
           # A resource bundle copy can trip on a file lock the first time; build again.
@@ -65,17 +101,32 @@ jobs:
           $core = (Get-Command swiftCore.dll -ErrorAction Stop).Source
           Copy-Item (Join-Path (Split-Path $core) *.dll) $engine
           Get-ChildItem $engine | Format-Table Name, Length
+          } *>> $sealed
+          } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
       - name: Checkout window
         shell: pwsh
-        run: ./Apps/CopyShelterKotlin/desktop/windows-checkout/build.ps1 -OutDir "$env:RUNNER_TEMP\co"
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/sealed" | Out-Null
+          $sealed = "$env:RUNNER_TEMP/sealed/log.txt"
+          try {
+          & {
+          ./Apps/CopyShelterKotlin/desktop/windows-checkout/build.ps1 -OutDir "$env:RUNNER_TEMP\co"
+          } *>> $sealed
+          } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
       - name: App and packages
         working-directory: Apps/CopyShelterKotlin
         shell: pwsh
         env:
           GOOGLE_DESKTOP_SECRET: ${{ secrets.GOOGLE_DESKTOP_SECRET }}
         run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/sealed" | Out-Null
+          $sealed = "$env:RUNNER_TEMP/sealed/log.txt"
+          try {
+          & {
           ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64" :desktop:createDistributable :desktop:packageMsi :desktop:packageExe "-PcsctlWindows=$env:RUNNER_TEMP\engine\csctl.exe" "-PappVersion=${{ inputs.version }}" "-PcheckoutWindows=$env:RUNNER_TEMP\co\checkout\CsCheckout.exe"
           Get-ChildItem -Recurse desktop\build\compose\binaries -Include *.msi,*.exe | Format-Table FullName, Length
+          } *>> $sealed
+          } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
       # Authenticode with Azure Trusted Signing, the same account and certificate profile as the
       # owner's other Windows apps (MyLinedChart: mlcsigning / mlc-public-trust). The login is a
       # GitHub OIDC federated credential on the mlc-github-signing app, scoped to this repo's main
@@ -121,6 +172,10 @@ jobs:
       - name: Run and look
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/sealed" | Out-Null
+          $sealed = "$env:RUNNER_TEMP/sealed/log.txt"
+          try {
+          & {
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $shots = "$env:RUNNER_TEMP\shots"
           New-Item -ItemType Directory -Force $shots | Out-Null
@@ -183,10 +238,16 @@ jobs:
           Get-ChildItem -Recurse "$env:LOCALAPPDATA\Copy Shelter" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 60 }
           Get-Content "$env:USERPROFILE\.copyshelter\desktop.log" -Tail 80 -ErrorAction SilentlyContinue
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          } *>> $sealed
+          } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
       - name: Store package, installed and started
         # Windows PowerShell: the Appx module does not load in PowerShell 7 on the runner.
         shell: powershell
         run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/sealed" | Out-Null
+          $sealed = "$env:RUNNER_TEMP/sealed/log.txt"
+          try {
+          & {
           # Test identity only: Partner Center assigns the real Name and Publisher. Nothing is uploaded.
           $root = "Apps\CopyShelterKotlin\desktop"
           $app = Get-ChildItem -Recurse "$root\build\compose\binaries\main\app" -Directory -Filter "Copy Shelter" | Select-Object -First 1
@@ -218,17 +279,24 @@ jobs:
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots" | Out-Null
           $bmp.Save("$env:RUNNER_TEMP\shots\store-package.png")
           Get-Content "$env:USERPROFILE\.copyshelter\desktop.log" -Tail 40 -ErrorAction SilentlyContinue
+          } *>> $sealed
+          } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
+      - name: Gather pictures and packages
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sealed"
+          exec >> "$RUNNER_TEMP/sealed/log.txt" 2>&1
+          mkdir -p "$RUNNER_TEMP/sealed"
+          cp -r "$RUNNER_TEMP/shots" "$RUNNER_TEMP/sealed/" 2>/dev/null || true
+          cp Apps/CopyShelterKotlin/desktop/build/compose/binaries/main/{msi/*.msi,exe/*.exe} "$RUNNER_TEMP/CopyShelter.msix" "$RUNNER_TEMP/sealed/" 2>/dev/null || true
+      - name: Lock the results
+        if: always()
+        shell: bash
+        run: |
+          printf '%s\n' "$CERT" > cert.pem
+          mkdir -p "$RUNNER_TEMP/sealed"
+          cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
       - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: windows-screens
-          path: ${{ runner.temp }}/shots
-          retention-days: 3
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-packages-held
-          path: |
-            Apps/CopyShelterKotlin/desktop/build/compose/binaries/main/msi/*.msi
-            Apps/CopyShelterKotlin/desktop/build/compose/binaries/main/exe/*.exe
-            ${{ runner.temp }}/CopyShelter.msix
-          retention-days: 3
+        with: {name: "windows-app app ${{ strategy.job-index }}", path: locked.enc, retention-days: 3}
