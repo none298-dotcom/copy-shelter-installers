@@ -236,7 +236,7 @@ jobs:
         with: {name: "kotlin ${{ matrix.group }}", path: locked.enc, retention-days: 7}
   wear:
     if: ${{ !inputs.only || inputs.only == 'wear' }}
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
