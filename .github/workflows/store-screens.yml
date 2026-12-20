@@ -208,7 +208,7 @@ jobs:
           STORE_FRAMES: phone tablet chromebook windows
         run: |
           out="$RUNNER_TEMP/out"; mkdir -p "$out"
-          swift build --product csctl > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
+          { ./scripts/fetch-sparkle.sh && swift build --product csctl; } > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
           export COPYSHELTER_ENGINE="$PWD/.build/debug/csctl" COPYSHELTER_TRANSLATIONS="$PWD/Resources/engine-translations" STORE_OUT="$out/shots"
           cd Apps/CopyShelterKotlin
           ./gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_17_arm64,JAVA_HOME_21_arm64 :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
