@@ -222,6 +222,8 @@ jobs:
           swift build --product csctl > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
           export COPYSHELTER_ENGINE="$PWD/.build/debug/csctl" COPYSHELTER_TRANSLATIONS="$PWD/Resources/engine-translations" STORE_OUT="$out/shots"
           cd Apps/CopyShelterKotlin
+          # The plugin download fails now and then on Linux machines: fetch first, three tries.
+          for try in 1 2 3; do ./gradlew --no-daemon -q help > /dev/null 2>&1 && break; sleep 60; done
           ./gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_17_arm64,JAVA_HOME_21_arm64 :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
           test -n "$(find "$out/shots" -name '*.png' | head -1)" || { echo "no pictures were made"; exit 1; }
           echo "pictures made"
@@ -253,6 +255,8 @@ jobs:
         run: |
           out="$RUNNER_TEMP/out"; mkdir -p "$out"
           cd Apps/CopyShelterKotlin
+          # The plugin download fails now and then on Linux machines: fetch first, three tries.
+          for try in 1 2 3; do ./gradlew --no-daemon -q help > /dev/null 2>&1 && break; sleep 60; done
           ./gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_17_arm64,JAVA_HOME_21_arm64 "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_ARM64,JAVA_HOME_21_ARM64" \
             :wear:recordPaparazziDebug --tests '*WearStoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
           cp -R wear/src/test/snapshots/images "$out/shots"
@@ -299,6 +303,8 @@ jobs:
           swift build --product csctl > "$out/build.log" 2>&1 || { echo "engine build failed"; exit 1; }
           export COPYSHELTER_ENGINE="$PWD/.build/debug/csctl" COPYSHELTER_TRANSLATIONS="$PWD/Resources/engine-translations" STORE_OUT="$out/shots"
           cd Apps/CopyShelterKotlin
+          # The plugin download fails now and then on Linux machines: fetch first, three tries.
+          for try in 1 2 3; do ./gradlew --no-daemon -q help > /dev/null 2>&1 && break; sleep 60; done
           ./gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_17_arm64,JAVA_HOME_21_arm64 :ui:desktopTest --tests '*StoreShotsTest*' > "$out/gradle.log" 2>&1 || { echo "pictures failed"; exit 1; }
           test -n "$(find "$out/shots" -name '*.png' | head -1)" || { echo "no pictures were made"; exit 1; }
           echo "pictures made"
