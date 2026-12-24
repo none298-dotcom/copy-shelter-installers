@@ -40,7 +40,7 @@ jobs:
           bash Apps/CopyShelterRescue/build-rescue.sh "$RUNNER_TEMP/csctl" "$RUNNER_TEMP/sealed/copy-shelter-rescue.img"
       - name: Boot it and restore a test drive
         run: |
-          set -eux
+          set -eu
           W="$RUNNER_TEMP/t"; mkdir -p "$W/m"
           sudo bash scripts/make-test-drive-image.sh "$W/src" > /dev/null
           truncate -s 1500M "$W/backup.img"; mkfs.ext4 -q "$W/backup.img"; sudo mount -o loop "$W/backup.img" "$W/m"
