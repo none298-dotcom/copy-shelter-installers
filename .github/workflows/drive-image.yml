@@ -85,6 +85,18 @@ jobs:
           & .build\debug\csctl.exe snapshots "$t\backup"
           & .build\debug\csctl.exe browse "$t\backup" partitions
           Get-CimInstance Win32_ShadowCopy | Format-Table ID, DeviceObject
+      - name: Write a rescue stick to a virtual drive and read it back
+        shell: pwsh
+        run: |
+          $t = "$env:RUNNER_TEMP\img"
+          $b = New-Object byte[] (40MB); (New-Object Random 11).NextBytes($b); [IO.File]::WriteAllBytes("$t\stick.img", $b)
+          "create vdisk file=$t\usb.vhdx maximum=200 type=expandable`r`nselect vdisk file=$t\usb.vhdx`r`nattach vdisk`r`nconvert gpt`r`ncreate partition primary`r`nformat quick fs=ntfs label=Old`r`nassign letter=U" | Set-Content "$t\usb.txt"
+          diskpart /s "$t\usb.txt"
+          $n = (Get-DiskImage -ImagePath "$t\usb.vhdx" | Get-Disk).Number
+          & .build\debug\csctl.exe rescue-stick $n "$t\stick.img"
+          if ($LASTEXITCODE -eq 0) { throw "a drive that is not USB was written" }
+          & .build\debug\csctl.exe rescue-stick $n "$t\stick.img" --any-bus
+          if ($LASTEXITCODE -ne 0) { throw "the stick was not written" }
       - uses: actions/upload-artifact@v4
         with:
           name: drive-image-test
