@@ -69,6 +69,11 @@ jobs:
           sudo mkdir -p "$RUNNER_TEMP/sealed"
           sudo cp -r "$RUNNER_TEMP/t/shots" "$RUNNER_TEMP/t/serial.log" "$RUNNER_TEMP/sealed/" 2>/dev/null || true
           cd "$RUNNER_TEMP" && sudo tar czf results.tgz sealed && sudo openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
+          # The pictures and logs alone, far quicker to fetch than with the image.
+          sudo tar czf looks.tgz --exclude='*.img' sealed && sudo openssl smime -encrypt -binary -aes-256-cbc -outform DER -in looks.tgz -out "$GITHUB_WORKSPACE/looks.enc" "$GITHUB_WORKSPACE/cert.pem"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: rescue-usb, path: locked.enc, retention-days: 3}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: rescue-usb-looks, path: looks.enc, retention-days: 3}
