@@ -51,14 +51,24 @@ jobs:
           sudo cp "$W/src/expected.sha256" "$W/m/copyshelter-test.sha256"
           sudo umount "$W/m"
           truncate -s 2G "$W/target.img"
+          ls -l "$RUNNER_TEMP/sealed/copy-shelter-rescue.img"
+          chmod 666 /dev/kvm 2>/dev/null || sudo chmod 666 /dev/kvm || true
+          # A picture of every screen in every language, on the rescue's screen and the text one.
+          sudo bash Apps/CopyShelterRescue/test-rescue.sh "$RUNNER_TEMP/sealed/copy-shelter-rescue.img" "$W" secureboot shots
+          cp "$W/serial.log" "$RUNNER_TEMP/sealed/serial-shots.log"
+          sudo bash Apps/CopyShelterRescue/test-rescue.sh "$RUNNER_TEMP/sealed/copy-shelter-rescue.img" "$W" secureboot shots-text
           sudo bash Apps/CopyShelterRescue/test-rescue.sh "$RUNNER_TEMP/sealed/copy-shelter-rescue.img" "$W" secureboot
           sudo bash Apps/CopyShelterRescue/test-rescue.sh "$RUNNER_TEMP/sealed/copy-shelter-rescue.img" "$W" secureboot shrink
           sudo bash Apps/CopyShelterRescue/test-rescue.sh "$RUNNER_TEMP/sealed/copy-shelter-rescue.img" "$W" secureboot refuse
       - name: Seal
+        if: always()
         env:
           CERT_B64: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUU2akNDQXRLZ0F3SUJBZ0lVZnJWeWVCbWFESzFYQjkzMWZJM0VHSW8zbzZBd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0ZURVRNQkVHQTFVRUF3d0tZMmt0Y21WemRXeDBjekFlRncweU5qRXlNVGt4TWpNMU1UaGFGdzB6TmpFeQpNVFl4TWpNMU1UaGFNQlV4RXpBUkJnTlZCQU1NQ21OcExYSmxjM1ZzZEhNd2dnSWlNQTBHQ1NxR1NJYjNEUUVCCkFRVUFBNElDRHdBd2dnSUtBb0lDQVFDb0Y0VlYySnNOQnhrNlBKdUhRWjJtdTBGblZqcUhaYm1BTytEV3hST0YKTnNRTzlmSjUvU0ltd3M1dHhrSnlGWjZ1N0JkUGl0bUZRUUNncXh4ekRVR1FlMXdzUEc5ZllJT0k0Q05EYkZISwpGWERneWVmSktHc3RNRzNyV3o1ZFl5NjJwRkZzQi94RXdFR25YTTU3S2w3NHVwTmdsbFYrZ0hrV1dLV1lod2dsCk5wMGgwRjE4OVZpSTllT2k5OUxScDdlYSttTUR1cXY1bjVxU3VldWVPaXRwZ0dIVTNSTTUzbVBPbUw3Y256anMKSEMvTnNIYzZnd1l4cnl6MEFRbGovelRaK2IxL3ZOTEZlZ1MyWU84Q2JERFpvdzdhSnBSVWtaNk95Q09oa2VjVgpLcnEzQTRrOSt2RkRuc2dySExBb1Q0OGxFU3V2cDRWRU8wTThDWW93ZnBRZDRpR3p2d2ZZamhoSW9rNWpiSHRZCmpRK2s3VzdFNzV6TEphTlQyd2gxeUF3SzRTL1FCN2JhbEZvUTVYL3E3eXJPSnFzTXE5aEg1OC84RmFCWEU1bnQKWDR6R2w4QzhKcjR5Y0I2a1A3UDdqcmVkUFIwMms3VHJPYTZPWGljZnlSenJYL1JCOVdLWFRySGF5d3lUWmJ5UwpJb1ZIYnpndUlhM0lOWHBSZVdjdE5HZmxxblgvcDZKOTZ6K3hOQTZFSkhsb1VjaGxlRThzY2crTzZWa1hNb3lJCnRNOE9SWUVUNG4yNjNzMzV1Q3ZNaHBsS3BvK0QxOXUxT2FtVDcwQmRUTTNvdU05bmNWalZRQ1JPSFR1MnY0dFIKWXRDT0lwR1dkalE3aFI3cVZkY1E5SDBzSmVoZXhaTlZITllkbkNMWHRFaTFpWGQvSGVWY3FtUU1iNlpmTlpSawpZUUlEQVFBQm96SXdNREFkQmdOVkhRNEVGZ1FVcmc1YXVwU3AzRkhIUDYzQVJ0Wmwra0ZhVENNd0R3WURWUjBUCkFRSC9CQVV3QXdFQi96QU5CZ2txaGtpRzl3MEJBUXNGQUFPQ0FnRUFucXVHYkxlL3MwdUFpZUVuTEZjNDNtbi8KZTYrQ3ZYZnhDUnllMjgxOWd1anZjWG5rWHFIKy82RjFCYWVxVUoyWUtPVjNBMFdhL1dHN1A5WEpyMnZodys4agoxdlYxTnlDM3hIb0JKNDFWUGdHeVY0bFNLTzVIMS9XQ2I3SHE5K3oxd1Q4L3lSd0I0R0JSdzBaNzQ4SFF0TTk1CkRmeDBZZXltYUtYUVlmMmhrMzFLVW9teWVWYUdpc3ZvU3l6Y1hhNHZKbXphMEpKRlNkcy9oWUQrcWNXNVpSbnUKQ1FrMGcyZWtGaU5hL1JTcWdXbWFBRGlYdWtndGZmZXVxYklXRXBGQ01wU3d4eXp4T3lQWXZvOHQ5RkR3Zm96YwpXbFNGT3haQktwbVN6STFYTkJuQnJ4RE1uTzYycFBTRy9aU3pvYlZkTVg5WDlSZjJoYWVsK245WnAwemMweUllClZyenpVMkxFZWZRR25YMFpLWVlhNGhrK0ZrcXFObEZldGRiaHVXV3YzVk1ETis2VjZQSytNUmJEL0twL3NmeFIKa0tDQ0VtZXBSTlhzY0FrRnl1OVJSelliWWRWUUZKeU9wN1ZDc3VDMHZMT2VHazQxV0NFRVJwcXpLZEVXWVRjSwpoVEorUHdOUWdSNzVSeTdmVGdtQ0xzL3BuWFJsdVJhdHA4ZGRjRTBHVFpsVFFxVmVOeUY0UEYvUGRJeU5RUnlHCk5zY0FRY2ZpZS9HK1VNUWlKMjBHVlNnNVk2bDB3dC90MjVBQ2RYSWNDVWN2WXgyRWpIM2FFTFFxdzhENzhLT3EKQTN3U29ON3hMWEk3a3A4b3pkRlNYbUN1bjhrTS8vMzRsTVd0dnhENmRMbTgzV2lCRm5YZ2dvMUJidU5HbE0rbgpndDFoVlNqK1UxWjBBQWo3NVo0PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
         run: |
           echo "$CERT_B64" | base64 -d > cert.pem
+          sudo mkdir -p "$RUNNER_TEMP/sealed"
+          sudo cp -r "$RUNNER_TEMP/t/shots" "$RUNNER_TEMP/t/serial.log" "$RUNNER_TEMP/sealed/" 2>/dev/null || true
           cd "$RUNNER_TEMP" && sudo tar czf results.tgz sealed && sudo openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
       - uses: actions/upload-artifact@v4
+        if: always()
         with: {name: rescue-usb, path: locked.enc, retention-days: 3}
