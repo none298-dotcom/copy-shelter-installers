@@ -9,6 +9,9 @@ on:
         required: true
       swift:
         default: "6.4.0"
+      quick:
+        description: Only look at the rescue screen's display (any value)
+        default: ""
 
 jobs:
   stick:
@@ -53,6 +56,10 @@ jobs:
           truncate -s 2G "$W/target.img"
           ls -l "$RUNNER_TEMP/sealed/copy-shelter-rescue.img"
           chmod 666 /dev/kvm 2>/dev/null || sudo chmod 666 /dev/kvm || true
+          if [ -n "${{ inputs.quick }}" ]; then
+            sudo bash Apps/CopyShelterRescue/test-rescue.sh "$RUNNER_TEMP/sealed/copy-shelter-rescue.img" "$W" secureboot quick
+            exit
+          fi
           # A picture of every screen in every language, on the rescue's screen and the text one.
           sudo bash Apps/CopyShelterRescue/test-rescue.sh "$RUNNER_TEMP/sealed/copy-shelter-rescue.img" "$W" secureboot shots
           cp "$W/serial.log" "$RUNNER_TEMP/sealed/serial-shots.log"
