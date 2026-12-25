@@ -52,4 +52,5 @@ jobs:
           echo "$CERT_B64" | base64 -d > cert.pem
           cd "$RUNNER_TEMP" && sudo tar czf results.tgz sealed && sudo openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
       - uses: actions/upload-artifact@v4
+        if: always()
         with: {name: rescue-usb, path: locked.enc, retention-days: 3}
