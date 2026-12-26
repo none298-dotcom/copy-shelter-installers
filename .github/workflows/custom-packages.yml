@@ -1,0 +1,112 @@
+name: custom-packages
+
+# Makes a custom package on one throwaway runner and sets up two clean ones from it.
+# Public repository: build logs are encrypted; only test output shows.
+
+on:
+  push:
+    branches: [custom-packages-proof]
+
+permissions:
+  contents: read
+
+env:
+  REF: 672a5fe2db11d69b23310b6936075301f95b4813
+  SWIFT: "6.4.0"
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: ci}
+      - uses: actions/checkout@v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "${{ env.REF }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false, path: src}
+      - if: runner.os == 'Windows'
+        uses: compnerd/gha-setup-swift@main
+        with: {swift-version: swift-6.4.0-release, swift-build: 6.4.0-RELEASE}
+      - if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          {
+            sudo apt-get update && sudo apt-get install -y binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
+              libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata unzip zlib1g-dev &&
+            curl -fsSL "https://download.swift.org/swift-$SWIFT-release/ubuntu2404/swift-$SWIFT-RELEASE/swift-$SWIFT-RELEASE-ubuntu24.04.tar.gz" -o "$RUNNER_TEMP/swift.tar.gz" &&
+            sudo tar -xzf "$RUNNER_TEMP/swift.tar.gz" --directory / --strip-components=1
+          } > /dev/null 2>&1 || { echo "setup failed"; exit 1; }
+      - name: Build the engine
+        shell: bash
+        working-directory: src
+        run: |
+          flags=""; [ "$RUNNER_OS" = Linux ] && flags="--static-swift-stdlib"
+          ok=; for i in 1 2 3; do swift build --product csctl $flags > "$RUNNER_TEMP/build.log" 2>&1 && { ok=1; break; }; done
+          if [ -z "$ok" ]; then
+            echo "engine build failed"
+            openssl smime -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/build.log" -out ../locked.enc ../ci/custom-packages/log.pem
+            exit 1
+          fi
+          bin=$(swift build --show-bin-path $flags)
+          mkdir -p ../dist && cp "$bin"/csctl* ../dist/
+          find "$bin" -maxdepth 1 \( -name '*.resources' -o -name '*.bundle' \) -exec cp -R {} ../dist/ \;
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: {name: "build-log ${{ matrix.os }}", path: locked.enc, retention-days: 2}
+      - uses: actions/cache/save@v4
+        with: {path: dist, key: "cp-${{ runner.os }}-${{ github.run_id }}"}
+
+  make:
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Windows'
+        uses: compnerd/gha-setup-swift@main
+        with: {swift-version: swift-6.4.0-release, swift-build: 6.4.0-RELEASE}
+      - uses: actions/cache/restore@v4
+        with: {path: dist, key: "cp-${{ runner.os }}-${{ github.run_id }}", fail-on-cache-miss: true}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq > /dev/null
+      - run: python custom-packages/proof.py make
+      # Test files only, and a key that opens nothing else.
+      - uses: actions/upload-artifact@v4
+        with: {name: "package ${{ matrix.os }}", path: pkg, retention-days: 1}
+
+  apply:
+    needs: make
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        path: [cli, app]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Windows'
+        uses: compnerd/gha-setup-swift@main
+        with: {swift-version: swift-6.4.0-release, swift-build: 6.4.0-RELEASE}
+      - uses: actions/cache/restore@v4
+        with: {path: dist, key: "cp-${{ runner.os }}-${{ github.run_id }}", fail-on-cache-miss: true}
+      - uses: actions/download-artifact@v4
+        with: {name: "package ${{ matrix.os }}", path: pkg}
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq > /dev/null
+          # The app asks for the password through pkexec; nobody is here to type it.
+          command -v pkexec || sudo apt-get install -y -qq pkexec polkitd > /dev/null
+          echo 'polkit.addRule(function(a, s) { if (s.user == "runner") return polkit.Result.YES; });' | sudo tee /etc/polkit-1/rules.d/00-ci.rules > /dev/null
+          sudo systemctl restart polkit
+      - run: python custom-packages/proof.py apply-${{ matrix.path }}
