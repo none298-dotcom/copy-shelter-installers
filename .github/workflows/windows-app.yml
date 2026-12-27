@@ -5,6 +5,9 @@ name: Windows app
 # packages and screenshots are one-day artifacts, held for the owner's approval.
 #
 #   gh workflow run windows-app.yml --repo none298-dotcom/copy-shelter-installers -f ref=<branch or full sha>
+#
+# Add -f microsoft_store=true for the Microsoft Store installer (-PmicrosoftStore). It is signed by
+# the same steps as the direct one. Never give that EXE out as the website download.
 
 on:
   workflow_dispatch:
@@ -19,6 +22,10 @@ on:
       version:
         description: App version for the installers
         default: "1.1.0"
+      microsoft_store:
+        description: Build the installer given to the Microsoft Store (store prices)
+        type: boolean
+        default: false
       drive:
         description: PowerShell run against the app after it starts (screens to visit)
         default: ""
@@ -94,7 +101,10 @@ jobs:
           $sealed = "$env:RUNNER_TEMP/sealed/log.txt"
           try {
           & {
-          ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64" :desktop:createDistributable :desktop:packageMsi :desktop:packageExe "-PcsctlWindows=$env:RUNNER_TEMP\engine\csctl.exe" "-PappVersion=${{ inputs.version }}" "-PcheckoutWindows=$env:RUNNER_TEMP\co\checkout\CsCheckout.exe"
+          $store = @(if ("${{ inputs.microsoft_store }}" -eq "true") { "-PmicrosoftStore" })
+          ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64" :desktop:createDistributable :desktop:packageMsi :desktop:packageExe "-PcsctlWindows=$env:RUNNER_TEMP\engine\csctl.exe" "-PappVersion=${{ inputs.version }}" "-PcheckoutWindows=$env:RUNNER_TEMP\co\checkout\CsCheckout.exe" @store
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ($store -and -not (Get-ChildItem -Recurse desktop\build\compose\binaries\main\app -Filter microsoft-store.json)) { throw "The Store marker is missing." }
           Get-ChildItem -Recurse desktop\build\compose\binaries -Include *.msi,*.exe | Format-Table FullName, Length
           } *>> $sealed
           } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
