@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch or full 40 character SHA of none298-dotcom/copy-shelter
+        description: Branch of the private source (a commit sha is refused)
         required: true
         default: build/m2-repository-core
       swift:
@@ -26,8 +26,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: none298-dotcom/copy-shelter
-          ref: ${{ inputs.ref }}
+          ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          persist-credentials: false
       - uses: compnerd/gha-setup-swift@main
         with:
           swift-version: swift-${{ inputs.swift }}-release
@@ -149,8 +150,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: none298-dotcom/copy-shelter
-          ref: ${{ inputs.ref }}
+          ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          persist-credentials: false
       - name: Swift toolchain and NTFS tools
         run: |
           set -eux

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch or full sha of the private source
+        description: Branch of the private source (a commit sha is refused)
         required: true
       only:
         description: Run one job alone, such as linux
@@ -59,7 +59,7 @@ jobs:
         group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - name: Build once, then draw each language
         env:
           LANGS: ${{ matrix.group }}
@@ -94,7 +94,7 @@ jobs:
         group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - name: Build once, then draw each language
         env:
           LANGS: ${{ matrix.group }}
@@ -129,7 +129,7 @@ jobs:
         group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - name: Build once, then draw each language
         env:
           LANGS: ${{ matrix.group }}
@@ -163,7 +163,7 @@ jobs:
         group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - name: Build once, then draw each language
         env:
           LANGS: ${{ matrix.group }}
@@ -199,7 +199,7 @@ jobs:
         group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17\n21"}
       - name: Swift toolchain and fonts for every language
@@ -246,7 +246,7 @@ jobs:
         group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17\n21"}
       - name: Watch screens, each language
@@ -280,7 +280,7 @@ jobs:
         group: ["en ar de es es-MX", "fr he hi id it", "ja ko nl pl pt-BR", "sv th tr vi zh-Hans zh-Hant"]
     steps:
       - uses: actions/checkout@v4
-        with: {repository: none298-dotcom/copy-shelter, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17\n21"}
       - name: Swift toolchain and fonts for every language

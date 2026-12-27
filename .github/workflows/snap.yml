@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch or full 40 character SHA of none298-dotcom/copy-shelter
+        description: Branch of the private source (a commit sha is refused)
         required: true
         default: build/m2-repository-core
       swift:
@@ -26,12 +26,15 @@ on:
 jobs:
   snap:
     runs-on: ubuntu-24.04
+    env:
+      CERT_B64: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUU2akNDQXRLZ0F3SUJBZ0lVZnJWeWVCbWFESzFYQjkzMWZJM0VHSW8zbzZBd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0ZURVRNQkVHQTFVRUF3d0tZMmt0Y21WemRXeDBjekFlRncweU5qRXlNVGt4TWpNMU1UaGFGdzB6TmpFeQpNVFl4TWpNMU1UaGFNQlV4RXpBUkJnTlZCQU1NQ21OcExYSmxjM1ZzZEhNd2dnSWlNQTBHQ1NxR1NJYjNEUUVCCkFRVUFBNElDRHdBd2dnSUtBb0lDQVFDb0Y0VlYySnNOQnhrNlBKdUhRWjJtdTBGblZqcUhaYm1BTytEV3hST0YKTnNRTzlmSjUvU0ltd3M1dHhrSnlGWjZ1N0JkUGl0bUZRUUNncXh4ekRVR1FlMXdzUEc5ZllJT0k0Q05EYkZISwpGWERneWVmSktHc3RNRzNyV3o1ZFl5NjJwRkZzQi94RXdFR25YTTU3S2w3NHVwTmdsbFYrZ0hrV1dLV1lod2dsCk5wMGgwRjE4OVZpSTllT2k5OUxScDdlYSttTUR1cXY1bjVxU3VldWVPaXRwZ0dIVTNSTTUzbVBPbUw3Y256anMKSEMvTnNIYzZnd1l4cnl6MEFRbGovelRaK2IxL3ZOTEZlZ1MyWU84Q2JERFpvdzdhSnBSVWtaNk95Q09oa2VjVgpLcnEzQTRrOSt2RkRuc2dySExBb1Q0OGxFU3V2cDRWRU8wTThDWW93ZnBRZDRpR3p2d2ZZamhoSW9rNWpiSHRZCmpRK2s3VzdFNzV6TEphTlQyd2gxeUF3SzRTL1FCN2JhbEZvUTVYL3E3eXJPSnFzTXE5aEg1OC84RmFCWEU1bnQKWDR6R2w4QzhKcjR5Y0I2a1A3UDdqcmVkUFIwMms3VHJPYTZPWGljZnlSenJYL1JCOVdLWFRySGF5d3lUWmJ5UwpJb1ZIYnpndUlhM0lOWHBSZVdjdE5HZmxxblgvcDZKOTZ6K3hOQTZFSkhsb1VjaGxlRThzY2crTzZWa1hNb3lJCnRNOE9SWUVUNG4yNjNzMzV1Q3ZNaHBsS3BvK0QxOXUxT2FtVDcwQmRUTTNvdU05bmNWalZRQ1JPSFR1MnY0dFIKWXRDT0lwR1dkalE3aFI3cVZkY1E5SDBzSmVoZXhaTlZITllkbkNMWHRFaTFpWGQvSGVWY3FtUU1iNlpmTlpSawpZUUlEQVFBQm96SXdNREFkQmdOVkhRNEVGZ1FVcmc1YXVwU3AzRkhIUDYzQVJ0Wmwra0ZhVENNd0R3WURWUjBUCkFRSC9CQVV3QXdFQi96QU5CZ2txaGtpRzl3MEJBUXNGQUFPQ0FnRUFucXVHYkxlL3MwdUFpZUVuTEZjNDNtbi8KZTYrQ3ZYZnhDUnllMjgxOWd1anZjWG5rWHFIKy82RjFCYWVxVUoyWUtPVjNBMFdhL1dHN1A5WEpyMnZodys4agoxdlYxTnlDM3hIb0JKNDFWUGdHeVY0bFNLTzVIMS9XQ2I3SHE5K3oxd1Q4L3lSd0I0R0JSdzBaNzQ4SFF0TTk1CkRmeDBZZXltYUtYUVlmMmhrMzFLVW9teWVWYUdpc3ZvU3l6Y1hhNHZKbXphMEpKRlNkcy9oWUQrcWNXNVpSbnUKQ1FrMGcyZWtGaU5hL1JTcWdXbWFBRGlYdWtndGZmZXVxYklXRXBGQ01wU3d4eXp4T3lQWXZvOHQ5RkR3Zm96YwpXbFNGT3haQktwbVN6STFYTkJuQnJ4RE1uTzYycFBTRy9aU3pvYlZkTVg5WDlSZjJoYWVsK245WnAwemMweUllClZyenpVMkxFZWZRR25YMFpLWVlhNGhrK0ZrcXFObEZldGRiaHVXV3YzVk1ETis2VjZQSytNUmJEL0twL3NmeFIKa0tDQ0VtZXBSTlhzY0FrRnl1OVJSelliWWRWUUZKeU9wN1ZDc3VDMHZMT2VHazQxV0NFRVJwcXpLZEVXWVRjSwpoVEorUHdOUWdSNzVSeTdmVGdtQ0xzL3BuWFJsdVJhdHA4ZGRjRTBHVFpsVFFxVmVOeUY0UEYvUGRJeU5RUnlHCk5zY0FRY2ZpZS9HK1VNUWlKMjBHVlNnNVk2bDB3dC90MjVBQ2RYSWNDVWN2WXgyRWpIM2FFTFFxdzhENzhLT3EKQTN3U29ON3hMWEk3a3A4b3pkRlNYbUN1bjhrTS8vMzRsTVd0dnhENmRMbTgzV2lCRm5YZ2dvMUJidU5HbE0rbgpndDFoVlNqK1UxWjBBQWo3NVo0PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
     steps:
       - uses: actions/checkout@v4
         with:
           repository: none298-dotcom/copy-shelter
-          ref: ${{ inputs.ref }}
+          ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          persist-credentials: false
       - name: Swift toolchain and the static Linux SDK
         run: |
           set -eux
@@ -73,58 +76,45 @@ jobs:
           cp Apps/CopyShelterKotlin/desktop/packaging/linux/dist/copy-shelter-$V-linux-x86_64.tar.xz \
             Apps/CopyShelterKotlin/desktop/packaging/linux/
           ls -la Apps/CopyShelterKotlin/desktop/packaging/linux/dist
+      - name: Lock the packages
+        run: |
+          set -o pipefail
+          echo "$CERT_B64" | base64 -d > "$RUNNER_TEMP/cert.pem"
+          cd Apps/CopyShelterKotlin/desktop/packaging/linux/dist
+          tar cf - -- *.AppImage *.deb | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out "$RUNNER_TEMP/locked.enc" "$RUNNER_TEMP/cert.pem"
       - uses: actions/upload-artifact@v4
         with:
           name: copy-shelter-linux-packages
-          path: |
-            Apps/CopyShelterKotlin/desktop/packaging/linux/dist/*.AppImage
-            Apps/CopyShelterKotlin/desktop/packaging/linux/dist/*.deb
+          path: ${{ runner.temp }}/locked.enc
           retention-days: 3
       - uses: snapcore/action-build@v1
         id: snap
         with:
           path: Apps/CopyShelterKotlin/desktop/packaging/linux
-      - uses: actions/upload-artifact@v4
-        with:
-          name: copy-shelter-snap
-          path: ${{ steps.snap.outputs.snap }}
-          retention-days: 3
-      - name: Lock the results
-        if: always()
-        shell: bash
-        env:
-          CERT_B64: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUU2akNDQXRLZ0F3SUJBZ0lVZnJWeWVCbWFESzFYQjkzMWZJM0VHSW8zbzZBd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0ZURVRNQkVHQTFVRUF3d0tZMmt0Y21WemRXeDBjekFlRncweU5qRXlNVGt4TWpNMU1UaGFGdzB6TmpFeQpNVFl4TWpNMU1UaGFNQlV4RXpBUkJnTlZCQU1NQ21OcExYSmxjM1ZzZEhNd2dnSWlNQTBHQ1NxR1NJYjNEUUVCCkFRVUFBNElDRHdBd2dnSUtBb0lDQVFDb0Y0VlYySnNOQnhrNlBKdUhRWjJtdTBGblZqcUhaYm1BTytEV3hST0YKTnNRTzlmSjUvU0ltd3M1dHhrSnlGWjZ1N0JkUGl0bUZRUUNncXh4ekRVR1FlMXdzUEc5ZllJT0k0Q05EYkZISwpGWERneWVmSktHc3RNRzNyV3o1ZFl5NjJwRkZzQi94RXdFR25YTTU3S2w3NHVwTmdsbFYrZ0hrV1dLV1lod2dsCk5wMGgwRjE4OVZpSTllT2k5OUxScDdlYSttTUR1cXY1bjVxU3VldWVPaXRwZ0dIVTNSTTUzbVBPbUw3Y256anMKSEMvTnNIYzZnd1l4cnl6MEFRbGovelRaK2IxL3ZOTEZlZ1MyWU84Q2JERFpvdzdhSnBSVWtaNk95Q09oa2VjVgpLcnEzQTRrOSt2RkRuc2dySExBb1Q0OGxFU3V2cDRWRU8wTThDWW93ZnBRZDRpR3p2d2ZZamhoSW9rNWpiSHRZCmpRK2s3VzdFNzV6TEphTlQyd2gxeUF3SzRTL1FCN2JhbEZvUTVYL3E3eXJPSnFzTXE5aEg1OC84RmFCWEU1bnQKWDR6R2w4QzhKcjR5Y0I2a1A3UDdqcmVkUFIwMms3VHJPYTZPWGljZnlSenJYL1JCOVdLWFRySGF5d3lUWmJ5UwpJb1ZIYnpndUlhM0lOWHBSZVdjdE5HZmxxblgvcDZKOTZ6K3hOQTZFSkhsb1VjaGxlRThzY2crTzZWa1hNb3lJCnRNOE9SWUVUNG4yNjNzMzV1Q3ZNaHBsS3BvK0QxOXUxT2FtVDcwQmRUTTNvdU05bmNWalZRQ1JPSFR1MnY0dFIKWXRDT0lwR1dkalE3aFI3cVZkY1E5SDBzSmVoZXhaTlZITllkbkNMWHRFaTFpWGQvSGVWY3FtUU1iNlpmTlpSawpZUUlEQVFBQm96SXdNREFkQmdOVkhRNEVGZ1FVcmc1YXVwU3AzRkhIUDYzQVJ0Wmwra0ZhVENNd0R3WURWUjBUCkFRSC9CQVV3QXdFQi96QU5CZ2txaGtpRzl3MEJBUXNGQUFPQ0FnRUFucXVHYkxlL3MwdUFpZUVuTEZjNDNtbi8KZTYrQ3ZYZnhDUnllMjgxOWd1anZjWG5rWHFIKy82RjFCYWVxVUoyWUtPVjNBMFdhL1dHN1A5WEpyMnZodys4agoxdlYxTnlDM3hIb0JKNDFWUGdHeVY0bFNLTzVIMS9XQ2I3SHE5K3oxd1Q4L3lSd0I0R0JSdzBaNzQ4SFF0TTk1CkRmeDBZZXltYUtYUVlmMmhrMzFLVW9teWVWYUdpc3ZvU3l6Y1hhNHZKbXphMEpKRlNkcy9oWUQrcWNXNVpSbnUKQ1FrMGcyZWtGaU5hL1JTcWdXbWFBRGlYdWtndGZmZXVxYklXRXBGQ01wU3d4eXp4T3lQWXZvOHQ5RkR3Zm96YwpXbFNGT3haQktwbVN6STFYTkJuQnJ4RE1uTzYycFBTRy9aU3pvYlZkTVg5WDlSZjJoYWVsK245WnAwemMweUllClZyenpVMkxFZWZRR25YMFpLWVlhNGhrK0ZrcXFObEZldGRiaHVXV3YzVk1ETis2VjZQSytNUmJEL0twL3NmeFIKa0tDQ0VtZXBSTlhzY0FrRnl1OVJSelliWWRWUUZKeU9wN1ZDc3VDMHZMT2VHazQxV0NFRVJwcXpLZEVXWVRjSwpoVEorUHdOUWdSNzVSeTdmVGdtQ0xzL3BuWFJsdVJhdHA4ZGRjRTBHVFpsVFFxVmVOeUY0UEYvUGRJeU5RUnlHCk5zY0FRY2ZpZS9HK1VNUWlKMjBHVlNnNVk2bDB3dC90MjVBQ2RYSWNDVWN2WXgyRWpIM2FFTFFxdzhENzhLT3EKQTN3U29ON3hMWEk3a3A4b3pkRlNYbUN1bjhrTS8vMzRsTVd0dnhENmRMbTgzV2lCRm5YZ2dvMUJidU5HbE0rbgpndDFoVlNqK1UxWjBBQWo3NVo0PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
-        run: |
-          echo "$CERT_B64" | base64 -d > cert.pem
-          mkdir -p "$RUNNER_TEMP/sealed"
-          cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: linux-packages-log, path: locked.enc, retention-days: 3}
-  run-snap:
-    # The Snap installed and run in its sandbox on a virtual screen, with the desktop's portal
-    # for the folder chooser (F-1141), and screenshots kept.
-    needs: snap
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: copy-shelter-snap
-          path: snap
+      # The Snap installed and run in its sandbox on a virtual screen, with the desktop's portal
+      # for the folder chooser (F-1141). Screenshots and app log go into the sealed results.
       - name: Desktop pieces
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb openbox xdotool imagemagick dbus-user-session xdg-desktop-portal xdg-desktop-portal-gtk gnome-keyring
       - name: Install the Snap
+        env:
+          SNAP_FILE: ${{ steps.snap.outputs.snap }}
         run: |
-          sudo snap install --dangerous snap/*.snap
+          mkdir -p "$RUNNER_TEMP/sealed/shots"
+          exec 3>&1 >> "$RUNNER_TEMP/sealed/steps.log" 2>&1
+          trap '[ $? = 0 ] && echo passed >&3 || echo "failed, see the sealed log" >&3' EXIT
+          sudo snap install --dangerous "$SNAP_FILE"
           # The two connections a store install asks the person for.
           sudo snap connect copy-shelter:password-manager-service || true
           sudo snap connect copy-shelter:removable-media || true
           snap connections copy-shelter
       - name: Run and look
         run: |
-          mkdir -p shots
+          mkdir -p "$RUNNER_TEMP/sealed/shots"
+          exec 3>&1 >> "$RUNNER_TEMP/sealed/steps.log" 2>&1
+          trap '[ $? = 0 ] && echo passed >&3 || echo "failed, see the sealed log" >&3' EXIT
+          cd "$RUNNER_TEMP/sealed"
           # A snap runs only inside a user session of its own: a systemd user manager and its bus.
           sudo loginctl enable-linger "$USER"
           export XDG_RUNTIME_DIR=/run/user/$(id -u)
@@ -149,10 +139,15 @@ jobs:
           ps aux | grep -E "csctl|copy-shelter|java" | grep -v grep || true
           journalctl --user -u copyshelter --no-pager | tail -60 > shots/app.log || true
           cat ~/snap/copy-shelter/current/.copyshelter/desktop.log 2>/dev/null | tail -60 >> shots/app.log || true
-          tail -80 shots/app.log
+          # nothing may still be writing to the sealed folder when it is packed
+          kill $(jobs -p) 2>/dev/null || true
+      - name: Lock the results
+        if: always()
+        shell: bash
+        run: |
+          echo "$CERT_B64" | base64 -d > cert.pem
+          mkdir -p "$RUNNER_TEMP/sealed"
+          cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
       - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: snap-screens
-          path: shots
-          retention-days: 3
+        with: {name: linux-packages-log, path: locked.enc, retention-days: 3}

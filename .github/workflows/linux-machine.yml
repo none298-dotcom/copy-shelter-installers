@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch or full SHA of the app repository
+        description: Branch of the private source (a commit sha is refused)
         required: true
       swift:
         default: "6.4.0"
@@ -18,8 +18,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: none298-dotcom/copy-shelter
-          ref: ${{ inputs.ref }}
+          ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          persist-credentials: false
       - name: Swift, static SDK and tools
         run: |
           set -eux
