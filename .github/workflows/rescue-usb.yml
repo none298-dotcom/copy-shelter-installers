@@ -1,6 +1,7 @@
 name: Rescue USB
 
 # Builds the whole-PC rescue stick image and boots it in QEMU (UEFI) against a test drive image.
+# Public repository: every log is encrypted to the owner's key; only pass or fail shows here.
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +25,9 @@ jobs:
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
       - name: Swift, static SDK and tools
         run: |
+          mkdir -p "$RUNNER_TEMP/sealed"
+          exec 3>&1 >> "$RUNNER_TEMP/sealed/steps.log" 2>&1
+          trap '[ $? = 0 ] && echo passed >&3 || echo "failed, see the sealed log" >&3' EXIT
           set -eux
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
@@ -37,18 +41,24 @@ jobs:
           rm swift.tar.gz sdk.tar.gz
       - name: Static engine and stick image
         run: |
+          mkdir -p "$RUNNER_TEMP/sealed"
+          exec 3>&1 >> "$RUNNER_TEMP/sealed/steps.log" 2>&1
+          trap '[ $? = 0 ] && echo passed >&3 || echo "failed, see the sealed log" >&3' EXIT
           set -eux
           swift build -c release --swift-sdk x86_64-swift-linux-musl --product csctl --scratch-path "$RUNNER_TEMP/out"
           strip -o "$RUNNER_TEMP/csctl" "$RUNNER_TEMP/out/release/csctl"
           bash Apps/CopyShelterRescue/build-rescue.sh "$RUNNER_TEMP/csctl" "$RUNNER_TEMP/sealed/copy-shelter-rescue.img"
       - name: Boot it and restore a test drive
         run: |
+          mkdir -p "$RUNNER_TEMP/sealed"
+          exec 3>&1 >> "$RUNNER_TEMP/sealed/steps.log" 2>&1
+          trap '[ $? = 0 ] && echo passed >&3 || echo "failed, see the sealed log" >&3' EXIT
           set -eu
           W="$RUNNER_TEMP/t"; mkdir -p "$W/m"
           sudo bash scripts/make-test-drive-image.sh "$W/src" > /dev/null
           truncate -s 1500M "$W/backup.img"; mkfs.ext4 -q "$W/backup.img"; sudo mount -o loop "$W/backup.img" "$W/m"
           sudo "$RUNNER_TEMP/csctl" init "$W/m/backup" > "$W/init.txt" 2>&1
-          KEY=$(grep -oE '[0-9A-Z]{5}(-[0-9A-Z]{5}){8}' "$W/init.txt" | head -1); echo "::add-mask::$KEY"
+          KEY=$(grep -oE '[0-9A-Z]{5}(-[0-9A-Z]{5}){8}' "$W/init.txt" | head -1)
           echo "$KEY" | sudo tee "$W/m/copyshelter-test-key.txt" > /dev/null
           sudo COPYSHELTER_RECOVERY_KEY="$KEY" "$RUNNER_TEMP/csctl" backup "$W/src/image" "$W/m/backup" > /dev/null
           sudo cp "$W/src/expected.sha256" "$W/m/copyshelter-test.sha256"
