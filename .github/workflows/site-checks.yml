@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - name: Checks and links
         run: |
@@ -95,6 +95,6 @@ jobs:
           printf '%s\n' "$CERT" > cert.pem
           mkdir -p "$RUNNER_TEMP/sealed"
           cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: site, path: locked.enc, retention-days: 7}

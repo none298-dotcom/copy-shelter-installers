@@ -26,10 +26,10 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2022]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - if: runner.os == 'Windows'
-        uses: compnerd/gha-setup-swift@main
+        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main
         with: {swift-version: swift-6.4.0-release, swift-build: 6.4.0-RELEASE}
       - if: runner.os == 'Linux'
         shell: bash
@@ -40,7 +40,7 @@ jobs:
             curl -fsSL "https://download.swift.org/swift-$SWIFT-release/ubuntu2404/swift-$SWIFT-RELEASE/swift-$SWIFT-RELEASE-ubuntu24.04.tar.gz" -o "$RUNNER_TEMP/swift.tar.gz" &&
             sudo tar -xzf "$RUNNER_TEMP/swift.tar.gz" --directory / --strip-components=1
           } > /dev/null 2>&1 || { echo "setup failed"; exit 1; }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: {distribution: temurin, java-version: "17\n21"}
       - name: Engine build and tests
         shell: bash
@@ -65,6 +65,6 @@ jobs:
           echo "$CERT_B64" | base64 -d > cert.pem
           mkdir -p "$RUNNER_TEMP/out"
           cd "$RUNNER_TEMP" && tar czf results.tgz out && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: "desktop ${{ matrix.os }}", path: locked.enc, retention-days: 7}

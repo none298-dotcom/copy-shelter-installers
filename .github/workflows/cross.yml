@@ -27,14 +27,14 @@ jobs:
         os: [ubuntu-24.04, windows-2022]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: none298-dotcom/copy-shelter
           ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
           persist-credentials: false
       - if: runner.os == 'Windows'
-        uses: compnerd/gha-setup-swift@main
+        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main
         with:
           swift-version: swift-${{ inputs.swift }}-release
           swift-build: ${{ inputs.swift }}-RELEASE
@@ -82,7 +82,7 @@ jobs:
           Get-Content (Join-Path $env:RUNNER_TEMP "hashes.txt")
           } *>> $sealed
           } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cross-${{ runner.os }}
           path: |
@@ -97,7 +97,7 @@ jobs:
           echo "$CERT_B64" | base64 -d > cert.pem
           mkdir -p "$RUNNER_TEMP/sealed"
           cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: "cross make ${{ strategy.job-index }}", path: locked.enc, retention-days: 3}
 
@@ -115,14 +115,14 @@ jobs:
           - { os: windows-2022, from: Mac }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: none298-dotcom/copy-shelter
           ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
           persist-credentials: false
       - if: runner.os == 'Windows'
-        uses: compnerd/gha-setup-swift@main
+        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main
         with:
           swift-version: swift-${{ inputs.swift }}-release
           swift-build: ${{ inputs.swift }}-RELEASE
@@ -145,13 +145,13 @@ jobs:
           } *>> $sealed
           } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
       - if: matrix.from != 'Mac'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: cross-${{ matrix.from }}
           path: made
       # The Mac's backup is made on the owner's Mac with a throwaway key and kept in this repo.
       - if: matrix.from == 'Mac'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: inst
       - if: matrix.from == 'Mac'
@@ -183,6 +183,6 @@ jobs:
           echo "$CERT_B64" | base64 -d > cert.pem
           mkdir -p "$RUNNER_TEMP/sealed"
           cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: "cross restore ${{ strategy.job-index }}", path: locked.enc, retention-days: 3}

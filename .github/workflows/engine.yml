@@ -30,7 +30,7 @@ jobs:
   ubuntu:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: none298-dotcom/copy-shelter
           ref: refs/heads/${{ inputs.ref }}
@@ -81,7 +81,7 @@ jobs:
           echo "$CERT_B64" | base64 -d > cert.pem
           mkdir -p "$RUNNER_TEMP/sealed"
           cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: "engine ubuntu ${{ strategy.job-index }}", path: locked.enc, retention-days: 3}
 
@@ -100,7 +100,7 @@ jobs:
           curl -fsSL "https://download.swift.org/swift-${V}-release/fedora41/swift-${V}-RELEASE/swift-${V}-RELEASE-fedora41.tar.gz" -o swift.tar.gz
           tar -xzf swift.tar.gz --directory / --strip-components=1
           rm swift.tar.gz
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: none298-dotcom/copy-shelter
           ref: refs/heads/${{ inputs.ref }}
@@ -125,7 +125,7 @@ jobs:
           echo "$CERT_B64" | base64 -d > cert.pem
           mkdir -p "$RUNNER_TEMP/sealed"
           cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: "engine fedora ${{ strategy.job-index }}", path: locked.enc, retention-days: 3}
 
@@ -133,13 +133,13 @@ jobs:
     # Pinned: a moving windows-latest image has already broken a sibling app.
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: none298-dotcom/copy-shelter
           ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
           persist-credentials: false
-      - uses: compnerd/gha-setup-swift@main
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main
         with:
           swift-version: swift-${{ inputs.swift }}-release
           swift-build: ${{ inputs.swift }}-RELEASE
@@ -178,6 +178,6 @@ jobs:
           echo "$CERT_B64" | base64 -d > cert.pem
           mkdir -p "$RUNNER_TEMP/sealed"
           cd "$RUNNER_TEMP" && tar czf results.tgz sealed && openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: {name: "engine windows ${{ strategy.job-index }}", path: locked.enc, retention-days: 3}
