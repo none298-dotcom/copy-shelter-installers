@@ -194,8 +194,17 @@ jobs:
           truncate -s 800M disk.img
           LOOP=$(sudo losetup -fP --show disk.img)
           export COPYSHELTER_RECOVERY_KEY=$(tr -d '\r\n' < img/key.txt)
-          sudo -E .build/debug/csctl restore-drive img/backup --to "$LOOP" --preview
-          sudo -E .build/debug/csctl restore-drive img/backup --to "$LOOP" --yes
+          # The rescue USB opens a backup from any device without signing in. This runner is not
+          # that USB, so a Windows backup opens here only with the purchase: refused without it,
+          # then run with the private repository's own test fixture.
+          mkdir paid unpaid
+          grep -m1 '"deviceID"' scripts/cross-restore.ps1 | cut -d"'" -f2 | tr -d '\r\n' > paid/serve-state.json
+          test -s paid/serve-state.json
+          if sudo -E .build/debug/csctl restore-drive img/backup --to "$LOOP" --preview --state "$PWD/unpaid"; then
+            echo "another device's backup opened without the purchase"; exit 1
+          fi
+          sudo -E .build/debug/csctl restore-drive img/backup --to "$LOOP" --state "$PWD/paid" --preview
+          sudo -E .build/debug/csctl restore-drive img/backup --to "$LOOP" --state "$PWD/paid" --yes
           sudo sgdisk -p "$LOOP"
           sudo partprobe "$LOOP" || true
           ls -la ${LOOP}p*
