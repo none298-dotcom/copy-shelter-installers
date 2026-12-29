@@ -96,7 +96,16 @@ jobs:
           $key = [regex]::Match($out, '[0-9A-Z]{5}(-[0-9A-Z]{5}){8}').Value
           $key | Set-Content "$t\key.txt"
           $env:COPYSHELTER_RECOVERY_KEY = $key
-          & .build\debug\csctl.exe image-drive $env:DISK "$t\backup"
+          # image-drive and rescue-stick need the purchase. This debug build gets the private
+          # repository's own test fixture, in state folders of this run; nothing is bought or
+          # signed in. A folder without it has to be refused first.
+          New-Item -ItemType Directory -Force "$t\paid", "$t\unpaid" | Out-Null
+          $fixture = (Select-String -Path scripts\cross-restore.ps1 -SimpleMatch '"deviceID"' | Select-Object -First 1).Line.Trim().Split("'")[1]
+          if (-not $fixture) { throw "the test fixture was not found" }
+          $fixture | Set-Content -NoNewline "$t\paid\serve-state.json"
+          & .build\debug\csctl.exe image-drive $env:DISK "$t\backup" --state "$t\unpaid"
+          if ($LASTEXITCODE -eq 0) { throw "a drive image was made without the purchase" }
+          & .build\debug\csctl.exe image-drive $env:DISK "$t\backup" --state "$t\paid"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           & .build\debug\csctl.exe snapshots "$t\backup"
           & .build\debug\csctl.exe browse "$t\backup" partitions
@@ -115,9 +124,11 @@ jobs:
           "create vdisk file=$t\usb.vhdx maximum=200 type=expandable`r`nselect vdisk file=$t\usb.vhdx`r`nattach vdisk`r`nconvert gpt`r`ncreate partition primary`r`nformat quick fs=ntfs label=Old`r`nassign letter=U" | Set-Content "$t\usb.txt"
           diskpart /s "$t\usb.txt"
           $n = (Get-DiskImage -ImagePath "$t\usb.vhdx" | Get-Disk).Number
-          & .build\debug\csctl.exe rescue-stick $n "$t\stick.img"
+          & .build\debug\csctl.exe rescue-stick $n "$t\stick.img" --state "$t\unpaid" --any-bus
+          if ($LASTEXITCODE -eq 0) { throw "a stick was written without the purchase" }
+          & .build\debug\csctl.exe rescue-stick $n "$t\stick.img" --state "$t\paid"
           if ($LASTEXITCODE -eq 0) { throw "a drive that is not USB was written" }
-          & .build\debug\csctl.exe rescue-stick $n "$t\stick.img" --any-bus
+          & .build\debug\csctl.exe rescue-stick $n "$t\stick.img" --state "$t\paid" --any-bus
           if ($LASTEXITCODE -ne 0) { throw "the stick was not written" }
           } *>> $sealed
           } catch { $_ *>> $sealed; Write-Host "failed, see the sealed log"; exit 1 }
