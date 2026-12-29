@@ -56,11 +56,20 @@ jobs:
         with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Pick simulators this machine has
+        run: |
+          xcrun simctl list devices available -j | python3 -c '
+          import json,re,sys
+          d=json.load(sys.stdin)["devices"]
+          def pick(os_name, prefer):
+              found=[(tuple(map(int,re.findall(r"\d+",k.split(".")[-1]))), x["name"].startswith(prefer), x["udid"]) for k,v in d.items() if os_name in k for x in v if os_name!="iOS" or x["name"].startswith("iPhone")]
+              return max(found)[2] if found else ""
+          print("PHONE_DEVICE="+pick("iOS","iPhone 18 Pro")); print("WATCH_DEVICE="+pick("watchOS","Apple Watch Series"))' >> "$GITHUB_ENV"
       - name: Everything, including the slow fixtures
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           ./scripts/fetch-sparkle.sh > "$RUNNER_TEMP/out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
-          ./scripts/ci.sh --all > "$RUNNER_TEMP/out/ci.log" 2>&1 || { cp /tmp/cs-ci-tests.log "$RUNNER_TEMP/out/" 2>/dev/null; echo "ci failed"; exit 1; }
+          ./scripts/ci.sh --all > "$RUNNER_TEMP/out/ci.log" 2>&1 || { cp /tmp/cs-ci-tests.log build/phone-dd.log build/watch-dd.log "$RUNNER_TEMP/out/" 2>/dev/null; echo "ci failed"; exit 1; }
           echo "ci passed"
       - name: Gate G5
         run: |
