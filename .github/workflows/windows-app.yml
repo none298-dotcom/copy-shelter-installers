@@ -50,10 +50,9 @@ jobs:
           ref: refs/heads/${{ inputs.ref }}
           ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
           persist-credentials: false
-      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main
+      - uses: none298-dotcom/copy-shelter-installers/.github/actions/swift-windows@f094815acae68b82fcdf6a4b607a5a9f03f605d8 # main
         with:
-          swift-version: swift-${{ inputs.swift }}-release
-          swift-build: ${{ inputs.swift }}-RELEASE
+          version: ${{ inputs.swift }}
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin

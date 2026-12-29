@@ -29,8 +29,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
       - if: runner.os == 'Windows'
-        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main
-        with: {swift-version: swift-6.4.0-release, swift-build: 6.4.0-RELEASE}
+        uses: none298-dotcom/copy-shelter-installers/.github/actions/swift-windows@f094815acae68b82fcdf6a4b607a5a9f03f605d8 # main
+        with:
+          version: 6.4.0
       - if: runner.os == 'Linux'
         shell: bash
         run: |
