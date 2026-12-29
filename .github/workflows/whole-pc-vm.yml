@@ -1,0 +1,205 @@
+name: Whole PC in a virtual Windows
+
+# The whole-PC backup and restore end to end (Apps/CopyShelterRescue/windows-vm/test.py in the app
+# repository): Windows 11 Enterprise Evaluation from Microsoft, installed in QEMU, backed up by the
+# app, wiped, restored from the rescue USB and started again. Public repository: only step
+# names and pass or fail show here; logs and screens are encrypted to the owner's key.
+# Run by hand.
+on:
+  workflow_dispatch:
+
+env:
+  # The app repository's branch holding the test.
+  REF: whole-pc-vm
+  WINDOWS_ISO: "https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso"
+  SWIFT: "6.4.0"
+  CERT_B64: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUU2akNDQXRLZ0F3SUJBZ0lVZnJWeWVCbWFESzFYQjkzMWZJM0VHSW8zbzZBd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0ZURVRNQkVHQTFVRUF3d0tZMmt0Y21WemRXeDBjekFlRncweU5qRXlNVGt4TWpNMU1UaGFGdzB6TmpFeQpNVFl4TWpNMU1UaGFNQlV4RXpBUkJnTlZCQU1NQ21OcExYSmxjM1ZzZEhNd2dnSWlNQTBHQ1NxR1NJYjNEUUVCCkFRVUFBNElDRHdBd2dnSUtBb0lDQVFDb0Y0VlYySnNOQnhrNlBKdUhRWjJtdTBGblZqcUhaYm1BTytEV3hST0YKTnNRTzlmSjUvU0ltd3M1dHhrSnlGWjZ1N0JkUGl0bUZRUUNncXh4ekRVR1FlMXdzUEc5ZllJT0k0Q05EYkZISwpGWERneWVmSktHc3RNRzNyV3o1ZFl5NjJwRkZzQi94RXdFR25YTTU3S2w3NHVwTmdsbFYrZ0hrV1dLV1lod2dsCk5wMGgwRjE4OVZpSTllT2k5OUxScDdlYSttTUR1cXY1bjVxU3VldWVPaXRwZ0dIVTNSTTUzbVBPbUw3Y256anMKSEMvTnNIYzZnd1l4cnl6MEFRbGovelRaK2IxL3ZOTEZlZ1MyWU84Q2JERFpvdzdhSnBSVWtaNk95Q09oa2VjVgpLcnEzQTRrOSt2RkRuc2dySExBb1Q0OGxFU3V2cDRWRU8wTThDWW93ZnBRZDRpR3p2d2ZZamhoSW9rNWpiSHRZCmpRK2s3VzdFNzV6TEphTlQyd2gxeUF3SzRTL1FCN2JhbEZvUTVYL3E3eXJPSnFzTXE5aEg1OC84RmFCWEU1bnQKWDR6R2w4QzhKcjR5Y0I2a1A3UDdqcmVkUFIwMms3VHJPYTZPWGljZnlSenJYL1JCOVdLWFRySGF5d3lUWmJ5UwpJb1ZIYnpndUlhM0lOWHBSZVdjdE5HZmxxblgvcDZKOTZ6K3hOQTZFSkhsb1VjaGxlRThzY2crTzZWa1hNb3lJCnRNOE9SWUVUNG4yNjNzMzV1Q3ZNaHBsS3BvK0QxOXUxT2FtVDcwQmRUTTNvdU05bmNWalZRQ1JPSFR1MnY0dFIKWXRDT0lwR1dkalE3aFI3cVZkY1E5SDBzSmVoZXhaTlZITllkbkNMWHRFaTFpWGQvSGVWY3FtUU1iNlpmTlpSawpZUUlEQVFBQm96SXdNREFkQmdOVkhRNEVGZ1FVcmc1YXVwU3AzRkhIUDYzQVJ0Wmwra0ZhVENNd0R3WURWUjBUCkFRSC9CQVV3QXdFQi96QU5CZ2txaGtpRzl3MEJBUXNGQUFPQ0FnRUFucXVHYkxlL3MwdUFpZUVuTEZjNDNtbi8KZTYrQ3ZYZnhDUnllMjgxOWd1anZjWG5rWHFIKy82RjFCYWVxVUoyWUtPVjNBMFdhL1dHN1A5WEpyMnZodys4agoxdlYxTnlDM3hIb0JKNDFWUGdHeVY0bFNLTzVIMS9XQ2I3SHE5K3oxd1Q4L3lSd0I0R0JSdzBaNzQ4SFF0TTk1CkRmeDBZZXltYUtYUVlmMmhrMzFLVW9teWVWYUdpc3ZvU3l6Y1hhNHZKbXphMEpKRlNkcy9oWUQrcWNXNVpSbnUKQ1FrMGcyZWtGaU5hL1JTcWdXbWFBRGlYdWtndGZmZXVxYklXRXBGQ01wU3d4eXp4T3lQWXZvOHQ5RkR3Zm96YwpXbFNGT3haQktwbVN6STFYTkJuQnJ4RE1uTzYycFBTRy9aU3pvYlZkTVg5WDlSZjJoYWVsK245WnAwemMweUllClZyenpVMkxFZWZRR25YMFpLWVlhNGhrK0ZrcXFObEZldGRiaHVXV3YzVk1ETis2VjZQSytNUmJEL0twL3NmeFIKa0tDQ0VtZXBSTlhzY0FrRnl1OVJSelliWWRWUUZKeU9wN1ZDc3VDMHZMT2VHazQxV0NFRVJwcXpLZEVXWVRjSwpoVEorUHdOUWdSNzVSeTdmVGdtQ0xzL3BuWFJsdVJhdHA4ZGRjRTBHVFpsVFFxVmVOeUY0UEYvUGRJeU5RUnlHCk5zY0FRY2ZpZS9HK1VNUWlKMjBHVlNnNVk2bDB3dC90MjVBQ2RYSWNDVWN2WXgyRWpIM2FFTFFxdzhENzhLT3EKQTN3U29ON3hMWEk3a3A4b3pkRlNYbUN1bjhrTS8vMzRsTVd0dnhENmRMbTgzV2lCRm5YZ2dvMUJidU5HbE0rbgpndDFoVlNqK1UxWjBBQWo3NVo0PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+
+jobs:
+  # The installer and the rescue USB image, built from the app repository as windows-app.yml and
+  # rescue-usb.yml build them (the download host refuses these machines). Passed on encrypted.
+  installer:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: none298-dotcom/copy-shelter
+          ref: refs/heads/${{ env.REF }}
+          ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          persist-credentials: false
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main
+        with:
+          swift-version: swift-6.4.0-release
+          swift-build: 6.4.0-RELEASE
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Engine and installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/sealed" | Out-Null
+          $sealed = "$env:RUNNER_TEMP/sealed/log.txt"
+          try {
+          & {
+          foreach ($i in 1..3) { swift build -c release --product csctl -Xlinker /SUBSYSTEM:WINDOWS -Xlinker /ENTRY:mainCRTStartup; if ($LASTEXITCODE -eq 0) { break } }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $engine = "$env:RUNNER_TEMP\engine"
+          New-Item -ItemType Directory -Force $engine | Out-Null
+          Copy-Item .build\release\csctl.exe $engine
+          Get-ChildItem .build\release -Directory -Filter *.resources | Copy-Item -Destination $engine -Recurse
+          $core = (Get-Command swiftCore.dll -ErrorAction Stop).Source
+          Copy-Item (Join-Path (Split-Path $core) *.dll) $engine
+          cd Apps/CopyShelterKotlin
+          ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64" :desktop:packageExe "-PcsctlWindows=$engine\csctl.exe" "-PappVersion=1.3.1"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item (Get-ChildItem desktop\build\compose\binaries\main\exe\*.exe | Select-Object -First 1) "$env:RUNNER_TEMP\setup.exe"
+          } *>> $sealed
+          } catch { $_ *>> $sealed; Write-Host "step failed"; exit 1 }
+      - name: Encrypt for the next job
+        shell: bash
+        env:
+          K: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+        run: openssl enc -aes-256-cbc -pbkdf2 -pass env:K -in "$RUNNER_TEMP/setup.exe" -out setup.enc
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: {name: pass-installer, path: setup.enc, retention-days: 1}
+      - name: Seal the log
+        if: failure()
+        shell: bash
+        run: |
+          echo "$CERT_B64" | base64 -d > cert.pem
+          openssl smime -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/sealed/log.txt" -out locked.enc cert.pem
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with: {name: installer log, path: locked.enc, retention-days: 3}
+
+  stick:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: none298-dotcom/copy-shelter
+          ref: refs/heads/${{ env.REF }}
+          ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          persist-credentials: false
+      - name: Static engine and stick image
+        env:
+          K: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sealed"
+          set +e
+          (
+            set -eux
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
+              libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata unzip zlib1g-dev
+            curl -fsSL "https://download.swift.org/swift-${SWIFT}-release/ubuntu2404/swift-${SWIFT}-RELEASE/swift-${SWIFT}-RELEASE-ubuntu24.04.tar.gz" -o swift.tar.gz
+            sudo tar -xzf swift.tar.gz --directory / --strip-components=1
+            curl -fsSL "https://download.swift.org/swift-${SWIFT}-release/static-sdk/swift-${SWIFT}-RELEASE/swift-${SWIFT}-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz" -o sdk.tar.gz
+            swift sdk install "$PWD/sdk.tar.gz"
+            rm swift.tar.gz sdk.tar.gz
+            swift build -c release --swift-sdk x86_64-swift-linux-musl --product csctl --scratch-path "$RUNNER_TEMP/out"
+            strip -o "$RUNNER_TEMP/csctl" "$RUNNER_TEMP/out/release/csctl"
+            bash Apps/CopyShelterRescue/build-rescue.sh "$RUNNER_TEMP/csctl" "$RUNNER_TEMP/img/rescue.img"
+          ) > "$RUNNER_TEMP/sealed/log.txt" 2>&1
+          rc=$?
+          set -e
+          echo "$CERT_B64" | base64 -d > cert.pem
+          openssl smime -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/sealed/log.txt" -out locked.enc cert.pem
+          [ $rc = 0 ] || { echo "step failed"; exit 1; }
+          openssl enc -aes-256-cbc -pbkdf2 -pass env:K -in "$RUNNER_TEMP/img/rescue.img" -out rescue.enc
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: {name: pass-stick, path: rescue.enc, retention-days: 1}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with: {name: stick log, path: locked.enc, retention-days: 3}
+
+  pc:
+    needs: [installer, stick]
+    permissions: {contents: read, actions: read}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [plain, bitlocker]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: none298-dotcom/copy-shelter
+          ref: refs/heads/${{ env.REF }}
+          ssh-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+          persist-credentials: false
+      # The installer and stick built by an earlier run of the same app code.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {pattern: "pass-*", merge-multiple: true, path: pass}
+      - name: Machine and media
+        env:
+          K: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sealed"
+          set +e
+          (
+            set -ex
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf swtpm genisoimage tesseract-ocr imagemagick mtools dosfstools gdisk
+            sudo chmod 666 /dev/kvm
+            df -h
+            free -g
+            nproc
+            W="$RUNNER_TEMP/work"
+            if [ -d /mnt ] && [ "$(df --output=avail /mnt | tail -1)" -gt "$(df --output=avail "$RUNNER_TEMP" | tail -1)" ]; then W=/mnt/work; fi
+            sudo mkdir -p "$W"; sudo chown "$USER" "$W"
+            echo "W=$W" >> "$GITHUB_ENV"
+            openssl enc -d -aes-256-cbc -pbkdf2 -pass env:K -in pass/setup.enc -out "$W/setup.exe"
+            openssl enc -d -aes-256-cbc -pbkdf2 -pass env:K -in pass/rescue.enc -out "$W/rescue.img"
+            rm -r pass
+            sha256sum "$W/rescue.img" | cut -d' ' -f1 > "$W/rescue.sha256"
+            curl -fsSL --retry 3 "$WINDOWS_ISO" -o "$W/windows.iso"
+            sha256sum "$W/windows.iso" "$W/setup.exe" "$W/rescue.img"
+          ) > "$RUNNER_TEMP/sealed/setup.log" 2>&1
+          rc=$?
+          set -e
+          [ $rc = 0 ] || { echo "setup failed, see the sealed log"; exit 1; }
+      - name: Install Windows 11
+        if: ${{ !cancelled() && env.W != '' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" install
+      - name: The original PC
+        if: ${{ !cancelled() && env.W != '' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" prepare
+      - name: Back up and make the rescue USB
+        if: ${{ !cancelled() && env.W != '' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" backup
+      - name: BitLocker on, back up again
+        if: ${{ !cancelled() && env.W != '' && matrix.case == 'bitlocker' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" bitlocker
+      - name: Wipe
+        if: ${{ !cancelled() && env.W != '' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" wipe
+      - name: Restore onto the wiped disk
+        if: ${{ !cancelled() && env.W != '' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" same-disk
+      - name: Restore onto a larger disk
+        if: ${{ !cancelled() && env.W != '' && matrix.case == 'plain' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" larger
+      - name: Restore onto a smaller disk
+        if: ${{ !cancelled() && env.W != '' && matrix.case == 'plain' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" smaller
+      - name: Refuse a disk too small
+        if: ${{ !cancelled() && env.W != '' && matrix.case == 'plain' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" toosmall
+      - name: Verdict
+        if: ${{ !cancelled() && env.W != '' }}
+        run: sudo python3 -I Apps/CopyShelterRescue/windows-vm/test.py ${{ matrix.case }} "$W" "$RUNNER_TEMP/sealed" verdict
+      - name: Seal
+        if: always()
+        run: |
+          echo "$CERT_B64" | base64 -d > cert.pem
+          sudo mkdir -p "$RUNNER_TEMP/sealed"
+          cd "$RUNNER_TEMP" && sudo tar czf results.tgz sealed && sudo openssl smime -encrypt -binary -aes-256-cbc -outform DER -in results.tgz -out "$GITHUB_WORKSPACE/locked.enc" "$GITHUB_WORKSPACE/cert.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "whole pc ${{ matrix.case }}", path: locked.enc, retention-days: 3}
