@@ -57,7 +57,11 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           if [ "$RUNNER_OS" = Windows ]; then v=JAVA_HOME_17_X64,JAVA_HOME_21_X64; else v=JAVA_HOME_17_X64,JAVA_HOME_21_X64; fi
-          ./gradlew --no-daemon --continue "-Porg.gradle.java.installations.fromEnv=$v" :engine-client:test :ui:desktopTest :desktop:test :desktop:createDistributable > "$RUNNER_TEMP/out/app.log" 2>&1 || { echo "app failed"; exit 1; }
+          ./gradlew --no-daemon --continue "-Porg.gradle.java.installations.fromEnv=$v" :engine-client:test :ui:desktopTest :desktop:test > "$RUNNER_TEMP/out/app.log" 2>&1 || { echo "app tests failed"; exit 1; }
+          # The package takes only a release engine: a test build of it is refused.
+          if [ "$RUNNER_OS" = Windows ]; then p=csctlWindows; x=.exe; else p=csctlLinux; x=; fi
+          (cd "$GITHUB_WORKSPACE" && for i in 1 2 3; do swift build -c release --product csctl && break; [ $i = 3 ] && exit 1; done) > "$RUNNER_TEMP/out/engine-release.log" 2>&1 || { echo "release engine build failed"; exit 1; }
+          ./gradlew --no-daemon "-Porg.gradle.java.installations.fromEnv=$v" "-P$p=$GITHUB_WORKSPACE/.build/release/csctl$x" :desktop:createDistributable > "$RUNNER_TEMP/out/package.log" 2>&1 || { echo "package failed"; exit 1; }
           echo "app tests and build passed"
       - name: Lock the results
         if: always()
