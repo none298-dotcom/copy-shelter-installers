@@ -75,6 +75,8 @@ jobs:
           $engine = "$env:RUNNER_TEMP\engine"
           New-Item -ItemType Directory -Force $engine | Out-Null
           Copy-Item .build\release\csctl.exe $engine
+          # A release engine takes no test purchase key.
+          if (Select-String -Path "$engine\csctl.exe" -Pattern 'COPYSHELTER_(PROOF_PUBLIC_KEY|REQUIRE_PROOF)' -Quiet) { exit 1 }
           Get-ChildItem .build\release -Directory -Filter *.resources | Copy-Item -Destination $engine -Recurse
           $core = (Get-Command swiftCore.dll -ErrorAction Stop).Source
           Copy-Item (Join-Path (Split-Path $core) *.dll) $engine
