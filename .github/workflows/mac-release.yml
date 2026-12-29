@@ -65,6 +65,10 @@ jobs:
               found=[(tuple(map(int,re.findall(r"\d+",k.split(".")[-1]))), x["name"].startswith(prefer), x["udid"]) for k,v in d.items() if os_name in k for x in v if os_name!="iOS" or x["name"].startswith("iPhone")]
               return max(found)[2] if found else ""
           print("PHONE_DEVICE="+pick("iOS","iPhone 18 Pro")); print("WATCH_DEVICE="+pick("watchOS","Apple Watch Series"))' >> "$GITHUB_ENV"
+      - name: Python libraries the checks use
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow==12.3.0 certifi cryptography pyjwt requests >/dev/null 2>&1 || python3 -m pip install --quiet --user --break-system-packages pillow certifi cryptography pyjwt requests
+          python3 -c "import PIL"
       - name: Everything, including the slow fixtures
         run: |
           mkdir -p "$RUNNER_TEMP/out"
