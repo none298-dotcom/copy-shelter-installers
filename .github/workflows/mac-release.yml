@@ -1,0 +1,81 @@
+name: mac-release
+
+# The Mac release's slow checks for one exact commit: ci.sh --all (every test, the
+# G3 and G4 gates, the app targets, screens) and gate G5. This repository is public,
+# so all output is encrypted to the owner's key. No signing keys are used here.
+# A pass leaves the artifact "passed-<commit>", which release.sh looks for.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch of the private source (a commit sha is refused)
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CERT: |
+    -----BEGIN CERTIFICATE-----
+    MIIE6jCCAtKgAwIBAgIUfrVyeBmaDK1XB931fI3EGIo3o6AwDQYJKoZIhvcNAQEL
+    BQAwFTETMBEGA1UEAwwKY2ktcmVzdWx0czAeFw0yNjEyMTkxMjM1MThaFw0zNjEy
+    MTYxMjM1MThaMBUxEzARBgNVBAMMCmNpLXJlc3VsdHMwggIiMA0GCSqGSIb3DQEB
+    AQUAA4ICDwAwggIKAoICAQCoF4VV2JsNBxk6PJuHQZ2mu0FnVjqHZbmAO+DWxROF
+    NsQO9fJ5/SImws5txkJyFZ6u7BdPitmFQQCgqxxzDUGQe1wsPG9fYIOI4CNDbFHK
+    FXDgyefJKGstMG3rWz5dYy62pFFsB/xEwEGnXM57Kl74upNgllV+gHkWWKWYhwgl
+    Np0h0F189ViI9eOi99LRp7ea+mMDuqv5n5qSueueOitpgGHU3RM53mPOmL7cnzjs
+    HC/NsHc6gwYxryz0AQlj/zTZ+b1/vNLFegS2YO8CbDDZow7aJpRUkZ6OyCOhkecV
+    Krq3A4k9+vFDnsgrHLAoT48lESuvp4VEO0M8CYowfpQd4iGzvwfYjhhIok5jbHtY
+    jQ+k7W7E75zLJaNT2wh1yAwK4S/QB7balFoQ5X/q7yrOJqsMq9hH58/8FaBXE5nt
+    X4zGl8C8Jr4ycB6kP7P7jredPR02k7TrOa6OXicfyRzrX/RB9WKXTrHaywyTZbyS
+    IoVHbzguIa3INXpReWctNGflqnX/p6J96z+xNA6EJHloUchleE8scg+O6VkXMoyI
+    tM8ORYET4n263s35uCvMhplKpo+D19u1OamT70BdTM3ouM9ncVjVQCROHTu2v4tR
+    YtCOIpGWdjQ7hR7qVdcQ9H0sJehexZNVHNYdnCLXtEi1iXd/HeVcqmQMb6ZfNZRk
+    YQIDAQABozIwMDAdBgNVHQ4EFgQUrg5aupSp3FHHP63ARtZl+kFaTCMwDwYDVR0T
+    AQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEAnquGbLe/s0uAieEnLFc43mn/
+    e6+CvXfxCRye2819gujvcXnkXqH+/6F1BaeqUJ2YKOV3A0Wa/WG7P9XJr2vhw+8j
+    1vV1NyC3xHoBJ41VPgGyV4lSKO5H1/WCb7Hq9+z1wT8/yRwB4GBRw0Z748HQtM95
+    Dfx0YeymaKXQYf2hk31KUomyeVaGisvoSyzcXa4vJmza0JJFSds/hYD+qcW5ZRnu
+    CQk0g2ekFiNa/RSqgWmaADiXukgtffeuqbIWEpFCMpSwxyzxOyPYvo8t9FDwfozc
+    WlSFOxZBKpmSzI1XNBnBrxDMnO62pPSG/ZSzobVdMX9X9Rf2hael+n9Zp0zc0yIe
+    VrzzU2LEefQGnX0ZKYYa4hk+FkqqNlFetdbhuWWv3VMDN+6V6PK+MRbD/Kp/sfxR
+    kKCCEmepRNXscAkFyu9RRzYbYdVQFJyOp7VCsuC0vLOeGk41WCEERpqzKdEWYTcK
+    hTJ+PwNQgR75Ry7fTgmCLs/pnXRluRatp8ddcE0GTZlTQqVeNyF4PF/PdIyNQRyG
+    NscAQcfie/G+UMQiJ20GVSg5Y6l0wt/t25ACdXIcCUcvYx2EjH3aELQqw8D78KOq
+    A3wSoN7xLXI7kp8ozdFSXmCun8kM//34lMWtvxD6dLm83WiBFnXggo1BbuNGlM+n
+    gt1hVSj+U1Z0AAj75Z4=
+    -----END CERTIFICATE-----
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Everything, including the slow fixtures
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          ./scripts/fetch-sparkle.sh > "$RUNNER_TEMP/out/sparkle.log" 2>&1 || { echo "setup failed"; exit 1; }
+          ./scripts/ci.sh --all > "$RUNNER_TEMP/out/ci.log" 2>&1 || { cp /tmp/cs-ci-tests.log "$RUNNER_TEMP/out/" 2>/dev/null; echo "ci failed"; exit 1; }
+          echo "ci passed"
+      - name: Gate G5
+        run: |
+          ./scripts/gate-g5.sh > "$RUNNER_TEMP/out/g5.log" 2>&1 || { echo "gate G5 failed"; exit 1; }
+          echo "gate G5 passed"
+      - name: Mark the commit that passed
+        run: echo passed > "$RUNNER_TEMP/passed.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: {name: "passed-${{ steps.commit.outputs.sha }}", path: "${{ runner.temp }}/passed.txt", retention-days: 7}
+      - name: Lock the results
+        if: always()
+        run: |
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar czf - -C "$RUNNER_TEMP" out | openssl smime -encrypt -binary -aes-256-cbc -outform DER -out locked.enc "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "mac-release-log", path: locked.enc, retention-days: 7}
