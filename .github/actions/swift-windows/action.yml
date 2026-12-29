@@ -1,0 +1,68 @@
+name: Swift on Windows
+description: Install the official swift.org toolchain after checking its checksum and signature
+# Replaces a third-party setup action that used unpinned actions inside itself. No actions are used here.
+
+inputs:
+  version:
+    description: Swift release, e.g. 6.4.0
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      env:
+        SWIFT_VERSION: ${{ inputs.version }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        # SHA-256 of the x64 installer on download.swift.org. swift.org publishes no detached signature for
+        # Windows, so a new release needs its hash here (Swift.Toolchain manifest in microsoft/winget-pkgs).
+        $hashes = @{
+          '6.4.0' = '76169A85BCBA82854A0CD8F9655FFB74B3758D60C35A245457510095F2823C03'
+        }
+        $v = $env:SWIFT_VERSION
+        $want = $hashes[$v]
+        if (-not $want) { throw "No pinned installer hash for Swift $v; add it to .github/actions/swift-windows." }
+        $url = "https://download.swift.org/swift-$v-release/windows10/swift-$v-RELEASE/swift-$v-RELEASE-windows10.exe"
+        $installer = Join-Path $env:RUNNER_TEMP 'swift-installer.exe'
+        curl.exe --fail --silent --show-error --location --proto '=https' --retry 3 --retry-delay 10 --output $installer $url
+        if ($LASTEXITCODE -ne 0) { throw 'Swift download failed.' }
+        $got = (Get-FileHash -Algorithm SHA256 $installer).Hash
+        if ($got -ne $want) { throw "Swift installer checksum mismatch: $got" }
+        $signature = Get-AuthenticodeSignature $installer
+        "Installer signature: $($signature.Status), $($signature.SignerCertificate.Subject)"
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Apple Inc\.') {
+          throw 'Swift installer is not validly signed by Apple.'
+        }
+
+        function Get-Saved {
+          $vars = @{}
+          foreach ($level in 'Machine', 'User') {
+            $all = [Environment]::GetEnvironmentVariables($level)
+            foreach ($name in $all.Keys) { if ($name -notin 'Path', 'TEMP', 'TMP') { $vars[$name] = $all[$name] } }
+          }
+          $paths = foreach ($level in 'Machine', 'User') { [Environment]::GetEnvironmentVariable('Path', $level) -split ';' }
+          @{ Vars = $vars; Paths = @($paths | Where-Object { $_ } | Select-Object -Unique) }
+        }
+        $before = Get-Saved
+        $process = Start-Process -FilePath $installer -ArgumentList '/quiet', '/log', "$env:RUNNER_TEMP\swift-install.log" -Wait -PassThru
+        if ($process.ExitCode -notin 0, 3010) { throw "Swift installer exit code $($process.ExitCode)." }
+        Remove-Item $installer
+        $after = Get-Saved
+
+        foreach ($name in $after.Vars.Keys) {
+          if ($after.Vars[$name] -ne $before.Vars[$name]) {
+            "$name=$($after.Vars[$name])" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+            Set-Item "Env:$name" $after.Vars[$name]
+          }
+        }
+        $new = @($after.Paths | Where-Object { $_ -notin $before.Paths })
+        if (-not $new) { throw 'The Swift installer added nothing to Path.' }
+        $env:Path = ($new + $env:Path) -join ';'
+        # Each line added to GITHUB_PATH goes to the front, so write the last entry first.
+        [Array]::Reverse($new)
+        $new | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+
+        if (-not $env:SDKROOT) { throw 'SDKROOT is not set after the install.' }
+        swift --version
+        if ($LASTEXITCODE -ne 0) { throw 'swift --version failed.' }
