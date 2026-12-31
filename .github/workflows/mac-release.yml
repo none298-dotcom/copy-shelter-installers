@@ -50,7 +50,7 @@ env:
 jobs:
   mac:
     runs-on: xcode-27
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: {repository: none298-dotcom/copy-shelter, ref: "refs/heads/${{ inputs.ref }}", ssh-key: "${{ secrets.PRIVATE_REPO_SSH_KEY }}", persist-credentials: false}
@@ -83,6 +83,13 @@ jobs:
         run: echo passed > "$RUNNER_TEMP/passed.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: {name: "passed-${{ steps.commit.outputs.sha }}", path: "${{ runner.temp }}/passed.txt", retention-days: 7}
+      # A run that passed every check once hung in cleanup until the time limit.
+      - name: Stop simulators and test apps
+        if: always()
+        timeout-minutes: 5
+        run: |
+          xcrun simctl shutdown all || true
+          pkill -f "Copy ?Shelter" || true
       - name: Lock the results
         if: always()
         run: |
